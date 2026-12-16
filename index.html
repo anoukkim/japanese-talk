@@ -219,6 +219,45 @@ body.hiderom .word .m{filter:blur(5px)}
 .kinfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0;font-size:15px}
 .kinfo span:nth-child(odd){color:var(--mute)}
 
+
+/* ---- iPhone ergonomics ---- */
+html,body{overscroll-behavior-y:none}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5;pointer-events:none}
+button,.chip,.kc,nav.bot button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main.tab>.wrap{padding-top:calc(max(env(safe-area-inset-top),20px) + 14px)!important}
+header.hero{padding-top:calc(max(env(safe-area-inset-top),20px) + 10px)}
+nav.bot button{min-height:58px;font-size:11px}
+nav.bot button b{font-size:21px}
+.wctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto}
+.wctl button{padding:0 6px;font-size:14px;min-height:48px}
+.wctl .pri{grid-column:span 3;min-height:54px;font-size:17px}
+.pad{width:min(92vw,380px);height:min(92vw,380px)}
+.sheet{max-height:86dvh;padding-top:26px}
+.sheet .grab{position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+.sheet .sx{position:absolute;top:8px;right:10px;min-height:40px;width:40px;padding:0;background:transparent;font-size:18px;color:var(--mute)}
+.sheet{position:fixed}
+#chat .top{gap:6px}
+#chat .top .who b{font-size:16px}
+.acts button{min-height:40px;padding:0 12px}
+.qopts button{min-height:68px}
+#trGo{min-height:56px}
+@media(max-width:430px){
+ .wrap{padding:0 14px}
+ section h2{font-size:20px}
+ .kt{gap:5px}.kc{min-height:58px}
+ .kc b{font-size:26px}
+ .opts{grid-template-columns:1fr}
+ .msg{max-width:94%}
+ .jl{font-size:20px}
+ .startbar .big{width:100%;max-width:none}
+ #kmode,#topics{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ #kmode::-webkit-scrollbar,#topics::-webkit-scrollbar{display:none}
+ #kmode .chip,#topics .chip{flex:none}
+ .word .acts{flex-direction:row}
+ .word{grid-template-columns:1fr}
+ .phrase{grid-template-columns:1fr}
+ .phrase .acts{justify-content:flex-start}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -375,7 +414,7 @@ body.hiderom .word .m{filter:blur(5px)}
   <div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn" style="border-color:#7a2a35;color:#ff9a8a">내 데이터 전부 초기화</button></div>
   <p class="small muted">대화, 연속 기록, 표현, 가나·한자 점수, 마일스톤, 기억한 정보를 모두 지워요. API 키와 설정은 남아요.</p>
   <p class="small" id="dataMsg" style="margin-top:8px"></p>
-  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 8 · 12월 16일</span></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 9 · 12월 16일</span></div>
  </section>
 </div>
 </main>
@@ -817,7 +856,7 @@ function pronCheck(target,reading){
  const mic=el('button','pmic');mic.innerHTML=MIC_SVG;mic.setAttribute('aria-label','녹음');sh.append(mic);
  const st=el('p','small muted','먼저 듣고, 마이크를 눌러 말해 보세요. 녹음은 저장되지 않아요.');st.style.textAlign='center';sh.append(st);
  const res=el('div');sh.append(res);
- sh.classList.remove('hidden');$('#sheetBg').classList.remove('hidden');
+ openSheet();
  if(!SR){mic.disabled=true;st.textContent='이 브라우저는 음성 인식이 안 돼요. 아이폰은 Safari나 홈 화면 앱을 쓰세요.';return}
  mic.onclick=()=>{
   if(mic.classList.contains('on')){try{pRec.stop()}catch{}return}
@@ -894,7 +933,7 @@ function openTalk(t,s){
  const cp=el('button','ghost','복사');cp.onclick=async()=>{try{await navigator.clipboard.writeText(talkAsText(t));cp.textContent='복사됨'}catch{cp.textContent='복사 실패'}};
  const dl=el('button','ghost','.txt 저장');dl.onclick=()=>download(talkAsText(t),'talk-'+t.date+'.txt','text/plain');
  const del=el('button','ghost','삭제');del.onclick=async()=>{if(del.dataset.c){await idb.del(t.id).catch(()=>{});sessions=sessions.filter(x=>x.id!==t.id);LS.set('jt-sessions',sessions);v.remove();renderHist();renderHome()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
- top.append(back,who,cp,dl,del);
+ const ar=el('div','toggles');ar.append(cp,dl,del);top.append(back,who,ar);top.style.flexWrap='wrap';
  const lg=el('div');lg.id='';lg.style.cssText='flex:1;overflow-y:auto;padding:14px 12px 30px';const inn=el('div','inner');lg.append(inn);
  for(const it of t.items){if(it.me){const m=el('div','msg me');m.append(el('div',null,it.text));inn.append(m)}else renderAi(inn,it.ai,false)}
  if(t.summary){const b=el('div','sum');b.append(el('h3',null,'요약'));if(t.summary.fluency)b.append(el('p',null,'유창성: '+t.summary.fluency+'/10'));b.append(el('p',null,t.summary.win||''),el('p',null,'다음엔: '+(t.summary.focus||'')));inn.append(b)}
@@ -992,9 +1031,11 @@ function kChart(box){
  box.append(el('h3','sub','Combinations'));const y=el('div','kt c3');for(const c of YOU)for(const s of ['ゃ','ゅ','ょ'])y.append(kcell(K(c+s)));box.append(y);
  if(prefs.script==='k'){box.append(el('h3','sub','외래어용 가타카나'));const x=el('div','kt');for(const c of KEXTRA)x.append(kcell(c));box.append(x)}
 }
-function openSheet(){$('#sheet').classList.remove('hidden');$('#sheetBg').classList.remove('hidden')}
+function openSheet(){const sh=$('#sheet');if(!sh.querySelector('.grab')){const g=el('div','grab');const x=el('button','sx','✕');x.setAttribute('aria-label','닫기');x.onclick=closeSheet;sh.prepend(g,x)}sh.scrollTop=0;sh.classList.remove('hidden');$('#sheetBg').classList.remove('hidden')}
 function closeSheet(){$('#sheet').classList.add('hidden');$('#sheetBg').classList.add('hidden');try{pRec&&pRec.abort()}catch{}}
 $('#sheetBg').onclick=closeSheet;
+{let y0=null;const sh=$('#sheet');sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+ sh.addEventListener('touchend',e=>{if(y0!=null&&e.changedTouches[0].clientY-y0>90)closeSheet();y0=null},{passive:true});}
 function sheetBtns(list){const a=el('div','row');a.style.justifyContent='center';for(const b of list)a.append(b);return a}
 function btn(t,cls,fn){const b=el('button',cls,t);b.onclick=fn;return b}
 function openKana(c){
@@ -1103,7 +1144,7 @@ function kWrite(box){
  const fb=el('div','fb card');fb.id='wfb';fb.textContent='칸에 쓰고 "확인"을 누르세요.';box.append(fb,pad);
  const setGuide=()=>{const off=!!prefs.noguide;pad.classList.toggle('noguide',off);gh.style.display=off?'none':'';gh.setAttribute('visibility',off?'hidden':'visible')};setGuide();
  strokes=[];setupCanvas(cv);
- const row=el('div','row');row.style.justifyContent='center';
+ const row=el('div','wctl');
  const gb=btn(prefs.noguide?'가이드 보이기':'가이드 숨기기',null,()=>{prefs.noguide=!prefs.noguide;savePrefs();setGuide();gb.textContent=prefs.noguide?'가이드 보이기':'가이드 숨기기'});
  const ck=btn('내 글씨 확인','pri',()=>checkWriting(ck));
  row.append(btn('▶ 획순',null,()=>animate(an)),gb,btn('지우기',null,()=>{strokes=[];redraw(cv);$('#wfb').textContent=''}),
