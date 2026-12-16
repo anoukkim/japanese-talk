@@ -36,7 +36,7 @@ section h2{font-size:22px;margin-bottom:10px}
 main.tab{padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
 
 /* nav */
-nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(6,1fr);background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.bot button{background:transparent;border-radius:0;min-height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);padding:0}
 nav.bot button b{font:700 19px "Zen Maru Gothic",sans-serif;line-height:1}
 nav.bot button[aria-current=page]{color:var(--lan2)}
@@ -276,6 +276,26 @@ body.hiderom .word .m{filter:blur(5px)}
 </div>
 </main>
 
+<!-- ============ TRANSLATE ============ -->
+<main class="tab hidden" id="tab-tr">
+<div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+ <h1 style="font-size:32px">번역 · 訳</h1>
+ <p class="muted" style="margin:6px 0 12px">하고 싶은 말을 한국어로 쓰거나 말하면, 일본인이 실제로 쓰는 자연스러운 표현으로 바꿔 줘요.</p>
+ <form id="trf">
+  <textarea class="f" id="trIn" rows="3" placeholder="예: 다음에 같이 술 한잔 하자! 연락할게"></textarea>
+  <div class="opts" style="margin-top:10px">
+   <div class="opt"><label>말투</label><div class="seg" data-k="trStyle"><button type="button" data-v="casual">반말</button><button type="button" data-v="polite">존댓말</button><button type="button" data-v="both">둘 다</button></div></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+   <button class="pri big" id="trGo" style="flex:1">번역하기</button>
+   <button type="button" class="ghost" id="trMic" style="min-height:56px;min-width:56px" aria-label="한국어로 말하기">🎤</button>
+  </div>
+ </form>
+ <div id="trOut" style="margin-top:14px"></div>
+ <section><h2 style="font-size:18px">최근 번역</h2><div id="trHist" class="phr"></div></section>
+</div>
+</main>
+
 <!-- ============ KANA ============ -->
 <main class="tab hidden" id="tab-kana">
 <div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
@@ -355,13 +375,14 @@ body.hiderom .word .m{filter:blur(5px)}
   <div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn" style="border-color:#7a2a35;color:#ff9a8a">내 데이터 전부 초기화</button></div>
   <p class="small muted">대화, 연속 기록, 표현, 가나·한자 점수, 마일스톤, 기억한 정보를 모두 지워요. API 키와 설정은 남아요.</p>
   <p class="small" id="dataMsg" style="margin-top:8px"></p>
-  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 7 · 12월 16일</span></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 8 · 12월 16일</span></div>
  </section>
 </div>
 </main>
 
 <nav class="bot" id="nav">
  <button data-t="talk"><b>話</b>대화</button>
+ <button data-t="tr"><b>訳</b>번역</button>
  <button data-t="kana"><b>あ</b>가나</button>
  <button data-t="prog"><b>↗</b>진행</button>
  <button data-t="hist"><b>記</b>기록</button>
@@ -421,12 +442,13 @@ const idb=(()=>{let dp;
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 
 /* ================= state ================= */
-let prefs=Object.assign({scene:'free',topic:'',style:'casual',level:'2',mins:'10',rate:'0.95',explain:'Korean',pron:'ko',voiceName:'',goal:'5',autoSend:'1',hands:'0',furi:true,rom:true,showEn:false,voice:true,micLang:'ja-JP',script:'h',kmode:'chart',rows:['a','ka']},LS.get('jt-prefs',{}));
+let prefs=Object.assign({scene:'free',topic:'',style:'casual',level:'2',mins:'10',rate:'0.95',trStyle:'casual',explain:'Korean',pron:'ko',voiceName:'',goal:'5',autoSend:'1',hands:'0',furi:true,rom:true,showEn:false,voice:true,micLang:'ja-JP',script:'h',kmode:'chart',rows:['a','ka']},LS.get('jt-prefs',{}));
 if(!prefs.ko1){prefs.ko1=1;prefs.explain='Korean';prefs.pron='ko'}
 const savePrefs=()=>LS.set('jt-prefs',prefs);savePrefs();
 let sessions=LS.get('jt-sessions',[]),phrases=LS.get('jt-phrases',[]),kstat=LS.get('jt-kana',{});
-let profile=Object.assign({about:"I like movies, music and traveling. I travel to Japan often and meet new people, so I want small talk, slang, and to talk about myself. I speak Korean and English, and I know Chinese characters.",facts:[]},LS.get('jt-profile',{}));
-const saveProfile=()=>LS.set('jt-profile',profile);
+let profile=Object.assign({about:"영화, 음악, 여행을 좋아해요. 일본에 자주 가서 새로운 사람들을 만나요. 그래서 스몰토크, 슬랭, 내 얘기하는 법을 배우고 싶어요. 한국어와 영어를 하고 한자를 알아요.",facts:[]},LS.get('jt-profile',{}));
+if(profile.about==="I like movies, music and traveling. I travel to Japan often and meet new people, so I want small talk, slang, and to talk about myself. I speak Korean and English, and I know Chinese characters.")profile.about="영화, 음악, 여행을 좋아해요. 일본에 자주 가서 새로운 사람들을 만나요. 그래서 스몰토크, 슬랭, 내 얘기하는 법을 배우고 싶어요. 한국어와 영어를 하고 한자를 알아요.";
+const saveProfile=()=>LS.set('jt-profile',profile);saveProfile();
 const MILESTONES=[
  ['intro','자연스럽게 자기소개하기'],['hobby','좋아하는 영화나 음악 얘기하기'],['travel','여행 얘기하기'],
  ['opinion','의견 말하고 이유 설명하기'],['follow','꼬리 질문 잘하기'],['react','자연스럽게 리액션하기 (まじで、へえ、なるほど…)'],
@@ -1162,18 +1184,84 @@ $('#imp').onchange=async e=>{
  e.target.value='';
 };
 
+/* facts in Korean: translate older English ones once */
+(async()=>{
+ const en=profile.facts.filter(f=>!/[가-힣]/.test(f));if(!en.length||!LS.get('jt-key',''))return;
+ try{const r=await askJSON('Translate each of these short facts about a person into natural Korean (해요체 not needed, short noun-phrase or sentence style is fine). Keep the same order. Facts: '+JSON.stringify(en),{type:'object',additionalProperties:false,required:['ko'],properties:{ko:{type:'array',items:{type:'string'}}}},1500,HAIKU);
+  if(Array.isArray(r.ko)&&r.ko.length===en.length){profile.facts=profile.facts.map(f=>{const i=en.indexOf(f);return i<0?f:(r.ko[i]||f)});saveProfile();if(cur==='me')renderFacts()}}catch(e){console.warn(e)}
+})();
+
+/* ================= translate ================= */
+const TR_SCHEMA={type:'object',additionalProperties:false,required:['options','tip'],properties:{tip:{type:'string'},
+ options:{type:'array',items:{type:'object',additionalProperties:false,required:['label','segs','back','note'],properties:{label:{type:'string'},segs:SEG,back:{type:'string'},note:{type:'string'}}}}}};
+let trHist=LS.get('jt-tr',[]);
+function renderTrResult(box,q,r){
+ box.textContent='';
+ const h=el('div','small muted');h.textContent='“'+q+'”';box.append(h);
+ for(const o of r.options||[]){
+  const c=el('div','card');c.style.marginTop='10px';
+  c.append(el('div','lbl',o.label||''),jpLine(o.segs));
+  if(o.back){const b=el('div','mean','뜻: '+o.back);c.append(b)}
+  if(o.note)c.append(el('div','small muted',o.note));
+  const a=el('div','acts');
+  a.append(btn('▶ 듣기',null,()=>say(spk(o.segs))),btn('느리게',null,()=>say(spk(o.segs),{rate:.7})),btn('🎤 말해 보기',null,()=>pronCheck(o.segs)));
+  const sv=btn('저장',null,()=>{savePh(o.segs,o.back||q);sv.textContent='저장됨';sv.disabled=true});a.append(sv);
+  c.append(a);box.append(c);
+ }
+ if(r.tip){const t=el('div','tip');t.style.marginTop='10px';t.append(el('b',null,'팁  '),document.createTextNode(r.tip));box.append(t)}
+}
+function renderTrHist(){
+ const b=$('#trHist');b.textContent='';
+ if(!trHist.length){b.append(el('p','small muted','번역한 문장이 여기 모여요.'));return}
+ for(const x of trHist.slice(0,30)){const r=el('button','hi');const o=(x.r.options||[])[0];
+  r.append(el('span','small muted',x.q));if(o)r.append(el('b',null,plain(o.segs)));
+  r.onclick=()=>{renderTrResult($('#trOut'),x.q,x.r);const o=$('#trOut');o.scrollIntoView&&o.scrollIntoView({block:'start',behavior:'smooth'})};b.append(r)}
+}
+$('#trf').onsubmit=async e=>{
+ e.preventDefault();const q=$('#trIn').value.trim();if(!q)return;
+ const go=$('#trGo');go.disabled=true;go.textContent='번역 중…';$('#trOut').textContent='';
+ const st=prefs.trStyle==='polite'?'friendly polite speech (です/ます) only':prefs.trStyle==='both'?'both: one casual (タメ口) version and one polite (です/ます) version':'casual speech between friends (タメ口) only';
+ try{
+  const r=await askJSON(`Translate what a Korean learner of Japanese wants to say into natural Japanese that a native speaker in their 20s-30s would actually say in real life (not textbook, not literal). Their message (usually Korean, maybe mixed with English or Japanese): 「${q}」
+About them: ${profile.about}
+Register: ${st}.
+Give 2-3 options in "options" (most natural first; where it fits, add a slangier or softer alternative). For each:
+- label: short tag in Korean (e.g. 친구한테 반말, 존댓말, 더 캐주얼, 카톡 느낌)
+- segs: the Japanese split into small word chunks with particles: t = text; r = hiragana reading only if t has kanji, else ""; m = simple romaji; k = Korean hangul pronunciation (particle は=와, を=오, へ=에; long vowels as -, っ as ㅅ받침, ん as ㄴ받침); punctuation gets m "" and k ""
+- back: what this Japanese actually means, translated back into natural Korean, so they can check it says what they meant
+- note: one short Korean note on nuance or when to use it ("" if nothing to add)
+tip: one short Korean tip on a useful expression or grammar point in it ("" if none).`,TR_SCHEMA,3000,OPUS);
+  renderTrResult($('#trOut'),q,r);
+  trHist=[{q,r,at:Date.now()},...trHist.filter(x=>x.q!==q)].slice(0,50);LS.set('jt-tr',trHist);renderTrHist();
+ }catch(err){console.warn(err);$('#trOut').textContent=errText(err)}
+ go.disabled=false;go.textContent='번역하기';
+};
+$('#trIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#trf').requestSubmit()}};
+let trRec=null;
+$('#trMic').onclick=()=>{
+ if(!SR){$('#trOut').textContent='이 브라우저는 음성 인식이 안 돼요.';return}
+ if(trRec){try{trRec.stop()}catch{}return}
+ trRec=new SR();trRec.lang='ko-KR';trRec.interimResults=true;trRec.continuous=false;
+ const base=$('#trIn').value.trim();
+ trRec.onstart=()=>{$('#trMic').classList.add('on');$('#trMic').style.background='var(--lan)'};
+ trRec.onresult=ev=>{$('#trIn').value=(base?base+' ':'')+Array.from(ev.results).map(x=>x[0].transcript).join('')};
+ trRec.onend=()=>{$('#trMic').style.background='';trRec=null;if($('#trIn').value.trim()&&$('#trIn').value.trim()!==base)$('#trf').requestSubmit()};
+ trRec.onerror=()=>{};
+ try{trRec.start()}catch{}
+};
+
 /* ================= tabs ================= */
 let cur='talk';
 function show(t){
- cur=t;for(const x of ['talk','kana','prog','hist','me'])$('#tab-'+x).classList.toggle('hidden',x!==t);
+ cur=t;for(const x of ['talk','tr','kana','prog','hist','me'])$('#tab-'+x).classList.toggle('hidden',x!==t);
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t?'page':'false'));
- if(t==='talk')renderHome();if(t==='kana')renderKana();if(t==='prog')renderProg();if(t==='hist')renderHist();if(t==='me')renderFacts();
+ if(t==='tr')renderTrHist();if(t==='talk')renderHome();if(t==='kana')renderKana();if(t==='prog')renderProg();if(t==='hist')renderHist();if(t==='me')renderFacts();
  stopAnim();if(t==='kana'&&prefs.kmode==='write')renderKana();
  window.scrollTo(0,0);if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 renderScenes();applyReadPrefs();
-show(['talk','kana','prog','hist','me'].includes(location.hash.slice(1))?location.hash.slice(1):'talk');
+show(['talk','tr','kana','prog','hist','me'].includes(location.hash.slice(1))?location.hash.slice(1):'talk');
 }
 </script>
 </body>
