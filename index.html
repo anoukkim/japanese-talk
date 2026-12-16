@@ -192,7 +192,7 @@ textarea#inp{flex:1;resize:none;background:var(--bg);border:1px solid var(--line
 .sign .m{color:var(--wis);font-size:14px}
 body.hiderom .sign .m{filter:blur(5px)}
 .sign .e{font-size:14px;color:var(--mute)}
-.fb{margin-top:8px;text-align:center;font-size:15px;min-height:24px}
+.fb{margin:8px auto 0;max-width:420px;text-align:center;font-size:15px;min-height:24px;padding:10px 12px}
 .credit{font-size:12px;color:var(--mute);margin-top:18px}
 .credit a{color:var(--wis)}
 @media(max-width:640px){.herogrid{grid-template-columns:1fr}.lantern{display:none}.stat b{font-size:30px}.hero h1 small{font-size:.45em}}
@@ -352,7 +352,7 @@ body.hiderom .word .m{filter:blur(5px)}
   <div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn" style="border-color:#7a2a35;color:#ff9a8a">Reset all my data</button></div>
   <p class="small muted">Deletes talks, streak, phrases, kana and kanji scores, milestones and remembered facts. Keeps your API key and settings.</p>
   <p class="small" id="dataMsg" style="margin-top:8px"></p>
-  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">Check for app update</button><span class="small muted">Version 4 · Dec 16</span></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">Check for app update</button><span class="small muted">Version 5 · Dec 16</span></div>
  </section>
 </div>
 </main>
@@ -1041,7 +1041,8 @@ function kWrite(box){
  svg.innerHTML='<g class="grid"><line x1="54.5" y1="0" x2="54.5" y2="109"/><line x1="0" y1="54.5" x2="109" y2="54.5"/></g>';
  const gh=document.createElementNS(NS,'g');gh.setAttribute('class','ghost');const an=document.createElementNS(NS,'g');an.setAttribute('class','anim');
  for(const d of KVG[writeChar]||[]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);gh.append(p)}
- svg.append(gh,an);const cv=el('canvas');pad.append(svg,cv);box.append(pad);
+ svg.append(gh,an);const cv=el('canvas');pad.append(svg,cv);
+ const fb=el('div','fb card');fb.id='wfb';fb.textContent='Write it in the box, then tap Check.';box.append(fb,pad);
  const setGuide=()=>{const off=!!prefs.noguide;pad.classList.toggle('noguide',off);gh.style.display=off?'none':'';gh.setAttribute('visibility',off?'hidden':'visible')};setGuide();
  strokes=[];setupCanvas(cv);
  const row=el('div','row');row.style.justifyContent='center';
@@ -1049,24 +1050,25 @@ function kWrite(box){
  const ck=btn('Check my writing','pri',()=>checkWriting(ck));
  row.append(btn('▶ Stroke order',null,()=>animate(an)),gb,btn('Clear',null,()=>{strokes=[];redraw(cv);$('#wfb').textContent=''}),
   btn('▶ Sound',null,()=>say(prefs.script==='j'?((kanjiWords(writeChar)[0]||[])[1]||writeChar):writeChar,{rate:.8})),ck);box.append(row);
- const fb=el('div','fb');fb.id='wfb';box.append(fb);
  box.append(el('p','small muted','Watch the stroke order, trace over the guide, then hide the guide and write from memory. "Check" asks Claude Haiku to look at your writing.'));
  setTimeout(()=>animate(an),300);
 }
 function animate(g){
  const run=++animRun;const NS='http://www.w3.org/2000/svg';
  while(g.firstChild)g.firstChild.remove();g.setAttribute('opacity','1');
+ // With iPhone "Reduce Motion" on, strokes appear one by one instead of being drawn smoothly.
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const paths=(KVG[writeChar]||[]).map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);g.append(p);
-  let L=100;try{L=p.getTotalLength()||100}catch{}p.setAttribute('stroke-dasharray',L+' '+L);p.setAttribute('stroke-dashoffset',reduce?0:L);return{p,L}});
- if(reduce)return;
- const per=650,gap=180;let t0=null;
+ const paths=(KVG[writeChar]||[]).map((d,i)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);g.append(p);
+  let L=100;try{L=p.getTotalLength()||100}catch{}p.setAttribute('stroke-dasharray',L+' '+L);p.setAttribute('stroke-dashoffset',String(L));
+  let n=null;try{const q=p.getPointAtLength(0);n=document.createElementNS(NS,'text');n.setAttribute('x',q.x-4);n.setAttribute('y',q.y-3);n.setAttribute('font-size','8');n.setAttribute('fill','#7a5ed6');n.setAttribute('font-weight','700');n.setAttribute('opacity','0');n.textContent=i+1;g.append(n)}catch{}
+  return{p,L,n}});
+ const per=reduce?1:650,gap=reduce?700:180;let t0=null;
  const step=ts=>{
   if(run!==animRun)return;if(t0==null)t0=ts;const t=ts-t0;
-  paths.forEach(({p,L},i)=>{const k=Math.max(0,Math.min(1,(t-i*(per+gap))/per));p.setAttribute('stroke-dashoffset',String(L*(1-k)))});
+  paths.forEach(({p,L,n},i)=>{const k=Math.max(0,Math.min(1,(t-i*(per+gap))/per));p.setAttribute('stroke-dashoffset',String(L*(1-k)));if(n)n.setAttribute('opacity',k>0?'1':'0')});
   const end=paths.length*(per+gap);
-  if(t<end+900)requestAnimationFrame(step);
-  else{const f0=performance.now();const fade=n=>{if(run!==animRun)return;const k=Math.min(1,(n-f0)/500);g.setAttribute('opacity',String(1-k));if(k<1)requestAnimationFrame(fade);else{while(g.firstChild)g.firstChild.remove();g.setAttribute('opacity','1')}};requestAnimationFrame(fade)}
+  if(t<end+1200)requestAnimationFrame(step);
+  else{const f0=performance.now();const fade=x=>{if(run!==animRun)return;const k=Math.min(1,(x-f0)/500);g.setAttribute('opacity',String(1-k));if(k<1)requestAnimationFrame(fade);else{while(g.firstChild)g.firstChild.remove();g.setAttribute('opacity','1')}};requestAnimationFrame(fade)}
  };
  requestAnimationFrame(step);
 }
@@ -1085,7 +1087,7 @@ async function checkWriting(b){
  const fb=$('#wfb');if(!strokes.length){fb.textContent='Write the character first.';return}
  const want=(KVG[writeChar]||[]).length,got=strokes.length;
  const local=got===want?`✓ ${got} strokes, right count.`:`You used ${got} stroke${got>1?'s':''}; ${writeChar} has ${want}. Watch the stroke order again.`;
- fb.textContent=local+' Checking…';b.disabled=true;
+ fb.textContent=local+' Checking…';b.disabled=true;b.textContent='Checking…';fb.scrollIntoView&&fb.scrollIntoView({block:'center',behavior:'smooth'});
  const kind=prefs.script==='j'?'kanji':prefs.script==='k'?'katakana':'hiragana';
  try{
   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);drawStrokes(x,256,256,'#000');
@@ -1095,7 +1097,7 @@ async function checkWriting(b){
   fb.textContent=local+'  '+'★'.repeat(sc)+'☆'.repeat(5-sc)+'  '+(r.feedback||'');
   const k=prefs.script==='j'?'k:'+writeChar:writeChar;const s=kstat[k]||(kstat[k]={ok:0,miss:0,w:0});s.w=Math.max(s.w||0,sc);if(r.recognizable&&sc>=4)s.ok++;LS.set('jt-kana',kstat);
  }catch(e){console.warn(e);fb.textContent=local+' '+errText(e)}
- b.disabled=false;
+ b.disabled=false;b.textContent='Check my writing';
 }
 
 /* ================= me tab ================= */
