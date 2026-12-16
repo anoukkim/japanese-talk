@@ -180,7 +180,7 @@ textarea#inp{flex:1;resize:none;background:var(--bg);border:1px solid var(--line
 .pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .pick button{flex:none;min-width:48px;font:700 22px "Zen Maru Gothic",sans-serif;scroll-snap-align:start}
 .pick button[aria-pressed=true]{background:var(--lan);color:#1b0c07}
-.pad{position:relative;width:min(86vw,320px);aspect-ratio:1;margin:12px auto;background:#fbf6ee;border-radius:16px;overflow:hidden;touch-action:none}
+.pad{position:relative;width:min(86vw,320px);height:min(86vw,320px);aspect-ratio:1;margin:12px auto;background:#fbf6ee;border-radius:16px;overflow:hidden;touch-action:none}
 .pad svg,.pad canvas{position:absolute;inset:0;width:100%;height:100%}
 .pad .grid line{stroke:#e2d6c6;stroke-width:.5;stroke-dasharray:2 2}
 .pad .ghost path{fill:none;stroke:#d9c9b6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
@@ -352,6 +352,7 @@ body.hiderom .word .m{filter:blur(5px)}
   <div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn" style="border-color:#7a2a35;color:#ff9a8a">Reset all my data</button></div>
   <p class="small muted">Deletes talks, streak, phrases, kana and kanji scores, milestones and remembered facts. Keeps your API key and settings.</p>
   <p class="small" id="dataMsg" style="margin-top:8px"></p>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">Check for app update</button><span class="small muted">Version 4 · Dec 16</span></div>
  </section>
 </div>
 </main>
@@ -789,6 +790,7 @@ Return: score 1-5; heard = the best candidate; verdict = one short sentence; iss
  };
 }
 
+$('#updBtn').onclick=async()=>{$('#updBtn').textContent='Updating…';try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'reload'});await r.text()}catch{}location.replace(location.pathname+'?v='+Date.now()+'#me')};
 /* ================= reset ================= */
 $('#resetBtn').onclick=async()=>{
  const b=$('#resetBtn');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete everything';setTimeout(()=>{delete b.dataset.c;b.textContent='Reset all my data'},5000);return}
@@ -1040,10 +1042,10 @@ function kWrite(box){
  const gh=document.createElementNS(NS,'g');gh.setAttribute('class','ghost');const an=document.createElementNS(NS,'g');an.setAttribute('class','anim');
  for(const d of KVG[writeChar]||[]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);gh.append(p)}
  svg.append(gh,an);const cv=el('canvas');pad.append(svg,cv);box.append(pad);
- if(prefs.noguide)pad.classList.add('noguide');
+ const setGuide=()=>{const off=!!prefs.noguide;pad.classList.toggle('noguide',off);gh.style.display=off?'none':'';gh.setAttribute('visibility',off?'hidden':'visible')};setGuide();
  strokes=[];setupCanvas(cv);
  const row=el('div','row');row.style.justifyContent='center';
- const gb=btn(prefs.noguide?'Show guide':'Hide guide',null,()=>{prefs.noguide=!prefs.noguide;savePrefs();pad.classList.toggle('noguide',!!prefs.noguide);gb.textContent=prefs.noguide?'Show guide':'Hide guide'});
+ const gb=btn(prefs.noguide?'Show guide':'Hide guide',null,()=>{prefs.noguide=!prefs.noguide;savePrefs();setGuide();gb.textContent=prefs.noguide?'Show guide':'Hide guide'});
  const ck=btn('Check my writing','pri',()=>checkWriting(ck));
  row.append(btn('▶ Stroke order',null,()=>animate(an)),gb,btn('Clear',null,()=>{strokes=[];redraw(cv);$('#wfb').textContent=''}),
   btn('▶ Sound',null,()=>say(prefs.script==='j'?((kanjiWords(writeChar)[0]||[])[1]||writeChar):writeChar,{rate:.8})),ck);box.append(row);
