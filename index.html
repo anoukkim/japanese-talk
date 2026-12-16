@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1330">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="今夜の会話">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Tonight's talk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1330;--bg2:#251a40;--card:#2e2250;--line:#433468;--ink:#f6eee2;--mute:#bfb2d6;--lan:#ff5a3c;--lan2:#ffb199;--wis:#b9a6ff;--ok:#8fe3b0;--nav:64px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;margin:0;line-height:1.15}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);color:var(--ink)}
+button:disabled{opacity:.5}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--lan2);outline-offset:2px}
+input[type=text],input[type=password],input[type=number],select,textarea.f{width:100%;min-height:44px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+.pri{background:var(--lan);color:#1b0c07;font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+.muted{color:var(--mute)}.small{font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+section{padding:18px 0}
+section h2{font-size:22px;margin-bottom:10px}
+.card{background:var(--bg2);border-radius:16px;padding:14px}
+main.tab{padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+
+/* nav */
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bot button{background:transparent;border-radius:0;min-height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);padding:0}
+nav.bot button b{font:700 19px "Zen Maru Gothic",sans-serif;line-height:1}
+nav.bot button[aria-current=page]{color:var(--lan2)}
+
+/* talk home */
+header.hero{background:radial-gradient(ellipse at 85% 0%,#4a2a5e 0%,transparent 60%),var(--bg);padding:calc(18px + env(safe-area-inset-top)) 0 4px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,50px);font-weight:900}
+.hero h1 small{display:block;font-size:.4em;font-weight:500;color:var(--lan2);margin-top:8px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:16px 0 8px}
+.stat b{display:block;font:900 40px/1 "Zen Maru Gothic",sans-serif;color:var(--lan)}
+.stat span{font-size:13px;color:var(--mute)}
+.week{display:flex;gap:6px;margin:4px 0}
+.day{width:36px;text-align:center;font-size:11px;color:var(--mute)}
+.day i{display:block;width:24px;height:24px;margin:0 auto 3px;border-radius:50%;border:2px solid var(--line)}
+.day.on i{background:var(--lan);border-color:var(--lan);box-shadow:0 0 12px #ff5a3c88}
+.day.today{color:var(--ink);font-weight:700}
+.lantern{width:100%;max-width:220px;justify-self:center}
+.nudge{margin:4px 0 0;font-size:15px}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.scene{text-align:left;padding:12px;border-radius:14px;background:var(--bg2);border:2px solid transparent;display:flex;flex-direction:column;gap:2px;min-height:96px}
+.scene .jp{font:700 18px "Zen Maru Gothic",sans-serif}
+.scene .en{font-weight:700;font-size:14px}
+.scene .d{font-size:12px;color:var(--mute)}
+.scene[aria-pressed=true]{border-color:var(--lan);background:#3a2142}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:14px}
+.chip[aria-pressed=true]{background:var(--lan);border-color:var(--lan);color:#1b0c07;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.opt>label,.lab{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;background:transparent;padding:0 6px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--lan2);font-weight:700}
+.startbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.big{font-size:18px;padding:0 28px;min-height:56px;border-radius:16px}
+.phr{display:grid;gap:8px}
+.phrase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg2);border-radius:12px;padding:10px 12px}
+.phrase .acts button{min-height:38px}
+
+/* aligned japanese */
+.jl{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:.28em;row-gap:.35em;font-size:21px;line-height:1.25}
+.w{display:inline-flex;flex-direction:column;align-items:center}
+.fu{font-size:.5em;color:var(--lan2);min-height:1.2em;line-height:1.2em;white-space:nowrap}
+.tx{white-space:nowrap}
+.ro{font-size:.56em;color:var(--wis);min-height:1.2em;line-height:1.3em;white-space:nowrap}
+body.nofuri .fu{display:none}
+body.norom .ro{display:none}
+.jl.sm{font-size:17px}
+
+/* chat */
+#chat{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:6;height:100dvh}
+.top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+.top .who{flex:1;min-width:120px}
+.top .who b{font-family:"Zen Maru Gothic",sans-serif;font-size:17px}
+.timer{font:900 21px "Zen Maru Gothic",sans-serif;color:var(--lan2);font-variant-numeric:tabular-nums}
+.timer.done{color:var(--ok)}
+.toggles{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.toggles button{min-height:34px;padding:0 10px;font-size:13px;background:transparent;border:1px solid var(--line)}
+.toggles button[aria-pressed=true]{background:var(--card);border-color:var(--wis);color:var(--wis)}
+#log{flex:1;overflow-y:auto;padding:14px 12px 20px;overscroll-behavior:contain}
+.inner{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;border-radius:18px;padding:12px 14px}
+.ai{background:var(--card);align-self:flex-start;border-top-left-radius:4px}
+.me{background:#4a2433;align-self:flex-end;border-top-right-radius:4px}
+.en{font-size:15px;color:var(--mute);margin-top:6px;cursor:pointer;border-radius:6px}
+body:not(.showen) .msg .en.veil{filter:blur(6px);user-select:none}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts button{min-height:36px;padding:0 10px;font-size:13px;background:transparent;border:1px solid var(--line)}
+.fix{align-self:flex-end;max-width:92%;background:#1f2b2a;border:1px solid #2f5c4c;border-radius:14px;padding:10px 12px;font-size:15px}
+.fix .lbl{font-size:12px;color:var(--ok);font-weight:700;margin-bottom:2px}
+.fix.good{background:transparent;border-style:dashed;color:var(--ok)}
+.tip{align-self:flex-start;max-width:92%;background:#2b2140;border:1px dashed var(--wis);border-radius:14px;padding:8px 12px;font-size:14px}
+.tip b{color:var(--wis)}
+.sugs{display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start}
+.sug{background:transparent;border:1px dashed var(--wis);text-align:left;padding:6px 12px;min-height:44px;border-radius:14px}
+.sug .s{display:block;font-size:12px;color:var(--mute)}
+.typing{align-self:flex-start;color:var(--mute);font-size:14px}
+.bar{border-top:1px solid var(--line);background:var(--bg2);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.live{max-width:760px;margin:0 auto 8px;min-height:24px;text-align:center;color:var(--lan2);font-size:16px}
+.microw{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.microw .l{justify-self:start}.microw .r{justify-self:end}
+#mic{width:84px;height:84px;border-radius:50%;background:var(--lan);color:#1b0c07;padding:0;display:grid;place-items:center;box-shadow:0 0 0 6px #ff5a3c33}
+#mic svg{width:34px;height:34px}
+#mic.on{animation:pulse 1.2s ease-in-out infinite;background:#ff7b62}
+@keyframes pulse{50%{box-shadow:0 0 0 16px #ff5a3c22}}
+#mic.busy{opacity:.5}
+form#f{max-width:760px;margin:8px auto 0;display:flex;gap:8px;align-items:flex-end}
+textarea#inp{flex:1;resize:none;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;min-height:44px;max-height:120px}
+.banner{background:#24402f;color:var(--ok);padding:8px 14px;text-align:center;font-size:14px}
+.sum{max-width:760px;width:100%;margin:0 auto;background:var(--bg2);border-radius:18px;padding:16px}
+.sum h3{font-size:18px;margin:12px 0 4px}
+
+/* progress */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:var(--bg2);border-radius:14px;padding:12px}
+.kpi b{display:block;font:900 32px/1.1 "Zen Maru Gothic",sans-serif;color:var(--lan)}
+.kpi span{font-size:13px;color:var(--mute)}
+.goal{height:14px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:6px}
+.goal i{display:block;height:100%;background:var(--lan);border-radius:8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{aspect-ratio:1;border-radius:8px;background:var(--bg);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.cal .h{background:transparent;aspect-ratio:auto}
+.cal .l1{background:#5a2a3a;color:var(--ink)}.cal .l2{background:#a8392f;color:var(--ink)}.cal .l3{background:var(--lan);color:#1b0c07;font-weight:700}
+.cal .td{outline:2px solid var(--wis)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px}
+.bars div{flex:1;background:var(--wis);border-radius:4px 4px 0 0;min-height:3px;position:relative}
+.bars.r div{background:var(--lan)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px}
+.ms{display:grid;gap:6px}
+.ms div{display:flex;gap:10px;align-items:center;font-size:15px}
+.ms i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:13px}
+.ms .on i{background:var(--ok);border-color:var(--ok);color:#10241a}
+.kg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.kg span{aspect-ratio:1;display:grid;place-items:center;border-radius:6px;background:var(--bg);font-size:15px;color:var(--mute)}
+.kg .k1{background:#3b2d5e;color:var(--ink)}.kg .k2{background:#7a5ed6;color:#fff}.kg .k3{background:var(--ok);color:#10241a;font-weight:700}
+
+/* history */
+.hl{display:grid;gap:8px}
+.hi{text-align:left;background:var(--bg2);padding:12px 14px;border-radius:14px;display:grid;gap:2px}
+.hi b{font-family:"Zen Maru Gothic",sans-serif}
+.view{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;height:100dvh}
+.view .top{flex-wrap:nowrap}
+
+/* kana */
+.kt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.kt.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kc{min-height:64px;padding:4px;border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.kc b{font:700 28px/1.1 "Zen Maru Gothic","Noto Sans JP",sans-serif}
+.kc span{font-size:12px;color:var(--wis)}
+.kc.e{background:transparent;pointer-events:none}
+.kc.k1{box-shadow:inset 0 -4px 0 #7a5ed6}.kc.k3{box-shadow:inset 0 -4px 0 var(--ok)}
+.sub{font-size:16px;margin:16px 0 8px;color:var(--lan2)}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:8;background:var(--card);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:80dvh;overflow:auto;box-shadow:0 -10px 40px #0008}
+.bigk{font:900 96px/1 "Zen Maru Gothic","Noto Sans JP",sans-serif;text-align:center}
+.qbox{text-align:center;padding:18px 0}
+.qk{font:900 88px/1.1 "Zen Maru Gothic","Noto Sans JP",sans-serif}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px;margin:14px auto 0}
+.qopts button{min-height:64px;font-size:22px;font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif}
+.qopts .ok{background:#24603f}.qopts .no{background:#6a2430}
+.pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.pick button{flex:none;min-width:48px;font:700 22px "Zen Maru Gothic",sans-serif;scroll-snap-align:start}
+.pick button[aria-pressed=true]{background:var(--lan);color:#1b0c07}
+.pad{position:relative;width:min(86vw,320px);aspect-ratio:1;margin:12px auto;background:#fbf6ee;border-radius:16px;overflow:hidden;touch-action:none}
+.pad svg,.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.pad .grid line{stroke:#e2d6c6;stroke-width:.5;stroke-dasharray:2 2}
+.pad .ghost path{fill:none;stroke:#d9c9b6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.pad .anim path{fill:none;stroke:#ff5a3c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.pad.noguide .ghost{display:none}
+.signs{display:grid;gap:6px}
+.sign{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg2);border-radius:12px;padding:10px 12px;text-align:left}
+.sign .k{font:700 22px "Zen Maru Gothic","Noto Sans JP",sans-serif}
+.sign .m{color:var(--wis);font-size:14px}
+body.hiderom .sign .m{filter:blur(5px)}
+.sign .e{font-size:14px;color:var(--mute)}
+.fb{margin-top:8px;text-align:center;font-size:15px;min-height:24px}
+.credit{font-size:12px;color:var(--mute);margin-top:18px}
+.credit a{color:var(--wis)}
+@media(max-width:640px){.herogrid{grid-template-columns:1fr}.lantern{display:none}.stat b{font-size:34px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ TALK ============ -->
+<main class="tab" id="tab-talk">
+<header class="hero">
+ <div class="wrap herogrid">
+  <div>
+   <h1>今夜の会話<small>Tonight's talk · speak a little Japanese before bed</small></h1>
+   <div class="stats">
+    <div class="stat"><b id="sStreak">0</b><span>night streak</span></div>
+    <div class="stat"><b id="sMin">0</b><span>minutes talked</span></div>
+    <div class="stat"><b id="sPh">0</b><span>phrases saved</span></div>
+   </div>
+   <div class="week" id="week"></div>
+   <p class="nudge" id="nudge"></p>
+  </div>
+  <svg class="lantern" viewBox="0 0 200 240" aria-hidden="true">
+   <defs><radialGradient id="g" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".55" stop-color="#ff5a3c"/><stop offset="1" stop-color="#b8261a"/></radialGradient>
+   <radialGradient id="h" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient></defs>
+   <circle cx="100" cy="128" r="100" fill="url(#h)"/>
+   <rect x="92" y="4" width="16" height="22" fill="#2a1a1a"/><rect x="70" y="24" width="60" height="14" rx="4" fill="#1a1010"/>
+   <ellipse cx="100" cy="128" rx="66" ry="92" fill="url(#g)"/>
+   <g stroke="#9a2016" stroke-width="2" fill="none" opacity=".55"><path d="M38 80 Q100 96 162 80"/><path d="M34 105 Q100 122 166 105"/><path d="M34 132 Q100 148 166 132"/><path d="M36 158 Q100 174 164 158"/><path d="M44 182 Q100 196 156 182"/></g>
+   <text x="100" y="146" text-anchor="middle" font-family="Zen Maru Gothic,sans-serif" font-weight="900" font-size="52" fill="#2a0d08">話</text>
+   <rect x="70" y="216" width="60" height="14" rx="4" fill="#1a1010"/>
+  </svg>
+ </div>
+</header>
+<div class="wrap">
+ <section>
+  <h2>Where are we tonight?</h2>
+  <div class="scenes" id="scenes"></div>
+  <div id="topicBox" style="margin-top:14px">
+   <span class="lab">Topic (optional)</span>
+   <div class="chips" id="topics"></div>
+  </div>
+  <div class="opts">
+   <div class="opt"><label>Speech style</label><div class="seg" data-k="style"><button data-v="casual">Casual (タメ口)</button><button data-v="polite">Polite</button></div></div>
+   <div class="opt"><label>Level</label><div class="seg" data-k="level"><button data-v="1">Easy</button><button data-v="2">Natural</button><button data-v="3">Deep</button></div></div>
+   <div class="opt"><label>Length</label><div class="seg" data-k="mins"><button data-v="5">5 min</button><button data-v="10">10 min</button><button data-v="15">15 min</button></div></div>
+  </div>
+  <div class="startbar">
+   <button class="pri big" id="go">Start talking</button>
+   <span class="muted small" id="goNote">Speak Japanese. Drop in English or Korean when you're stuck.</span>
+  </div>
+ </section>
+ <section>
+  <h2>Phrase book</h2>
+  <div class="phr" id="phr"></div>
+ </section>
+</div>
+</main>
+
+<!-- ============ KANA ============ -->
+<main class="tab hidden" id="tab-kana">
+<div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+ <h1 style="font-size:34px">かな · カナ</h1>
+ <p class="muted" style="margin:6px 0 12px">Learn the two Japanese alphabets: hiragana for native words and katakana for foreign words, which you'll see on menus and signs everywhere.</p>
+ <div class="seg" id="script" style="max-width:420px"><button data-v="h">ひらがな Hiragana</button><button data-v="k">カタカナ Katakana</button></div>
+ <div class="chips" id="kmode" style="margin-top:12px"><button class="chip" data-v="chart">Chart</button><button class="chip" data-v="quiz">Quiz</button><button class="chip" data-v="write">Write</button><button class="chip" data-v="signs">Travel signs</button></div>
+ <div id="kbody" style="margin-top:14px"></div>
+ <p class="credit">Stroke order data from <a href="https://kanjivg.tagaini.net/" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0.</p>
+</div>
+</main>
+
+<!-- ============ PROGRESS ============ -->
+<main class="tab hidden" id="tab-prog">
+<div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+ <h1 style="font-size:34px" id="pHead">Your progress</h1>
+ <p class="muted" id="pSub" style="margin:6px 0 14px"></p>
+ <div class="kpis" id="kpis"></div>
+ <section class="grid2">
+  <div class="card"><h3>This week</h3><div id="goalTxt" class="small muted" style="margin-top:4px"></div><div class="goal"><i id="goalBar"></i></div>
+   <h3 style="margin-top:16px" id="calHead">This month</h3><div class="cal" id="cal" style="margin-top:8px"></div></div>
+  <div class="card"><h3>How much Japanese you speak</h3><div class="small muted">Share of your messages in Japanese, last 14 talks</div><div class="bars" id="barJp"></div><div class="axis"><span>older</span><span>latest</span></div>
+   <h3 style="margin-top:16px">Fluency score</h3><div class="small muted">Your partner's 1–10 rating after each talk</div><div class="bars r" id="barFl"></div><div class="axis"><span>older</span><span>latest</span></div></div>
+ </section>
+ <section class="grid2" style="padding-top:0">
+  <div class="card"><h3>Milestones</h3><div class="small muted" style="margin:2px 0 10px">Ticked when your partner sees you do it in a talk</div><div class="ms" id="ms"></div></div>
+  <div class="card"><h3>Kana you know</h3><div class="small muted" style="margin:2px 0 10px">Purple: getting there · Green: you read it reliably</div><div class="kg" id="kgH"></div><div class="kg" id="kgK" style="margin-top:10px"></div></div>
+ </section>
+</div>
+</main>
+
+<!-- ============ HISTORY ============ -->
+<main class="tab hidden" id="tab-hist">
+<div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+ <h1 style="font-size:34px">Past talks</h1>
+ <p class="muted" style="margin:6px 0 14px">Every conversation is saved on this device. Tap one to read it back.</p>
+ <div class="hl" id="hl"></div>
+</div>
+</main>
+
+<!-- ============ ME / SETUP ============ -->
+<main class="tab hidden" id="tab-me">
+<div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+ <h1 style="font-size:34px">Me & setup</h1>
+ <section>
+  <h2>About me</h2>
+  <label class="lab" for="about">Your partner uses this to talk about things you care about</label>
+  <textarea class="f" id="about" rows="4"></textarea>
+  <h3 style="margin:14px 0 6px;font-size:17px">Things your partner remembers about you</h3>
+  <div id="facts" class="phr"></div>
+ </section>
+ <section>
+  <h2>Chat settings</h2>
+  <div class="opts">
+   <div class="opt"><label for="key">Anthropic API key (kept only on this device)</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-..."></div>
+   <div class="opt"><label for="model">Model</label><select id="model">
+    <option value="claude-opus-5-5">Claude Opus 5.5 (best)</option>
+    <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, cheaper)</option>
+    <option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option></select></div>
+   <div class="opt"><label for="explain">Explanations in</label><select id="explain"><option value="English">English</option><option value="Korean">한국어 Korean</option></select></div>
+   <div class="opt"><label for="voiceSel">Japanese voice</label><select id="voiceSel"><option value="">Device default</option></select></div>
+   <div class="opt"><label for="goalIn">Nights per week goal</label><select id="goalIn"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+  </div>
+  <div class="opts">
+   <div class="opt"><label>After you stop speaking</label><div class="seg" data-k="autoSend"><button data-v="1">Send right away</button><button data-v="0">Let me check first</button></div></div>
+   <div class="opt"><label>Hands-free mode</label><div class="seg" data-k="hands"><button data-v="1">On: mic reopens after each reply</button><button data-v="0">Off</button></div></div>
+  </div>
+  <p class="small muted" style="margin-top:10px">Get a key at console.anthropic.com → API keys. A 10-minute talk costs roughly 10–40¢ on Opus, less on Sonnet or Haiku.</p>
+ </section>
+ <section>
+  <h2>Your data</h2>
+  <p class="muted small" id="storeNote">Everything stays on this device: talks, streak, phrases and kana scores. Back up now and then, or to move to a new phone.</p>
+  <div class="row" style="margin-top:10px">
+   <button class="ghost" id="exp">Back up everything</button>
+   <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer">Restore backup<input id="imp" type="file" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="small" id="dataMsg" style="margin-top:8px"></p>
+ </section>
+</div>
+</main>
+
+<nav class="bot" id="nav">
+ <button data-t="talk"><b>話</b>Talk</button>
+ <button data-t="kana"><b>あ</b>Kana</button>
+ <button data-t="prog"><b>↗</b>Progress</button>
+ <button data-t="hist"><b>記</b>History</button>
+ <button data-t="me"><b>私</b>Me</button>
+</nav>
+
+<!-- ============ CHAT ============ -->
+<div id="chat" class="hidden">
+ <div class="top">
+  <button class="ghost" id="end">End</button>
+  <div class="who"><b id="pName"></b><div class="small muted" id="pScene"></div></div>
+  <div class="timer" id="timer">10:00</div>
+  <div class="toggles">
+   <button id="tFuri" aria-pressed="true">ふりがな</button>
+   <button id="tRom" aria-pressed="true">Romaji</button>
+   <button id="tEn" aria-pressed="false">English</button>
+   <button id="tVoice" aria-pressed="true">Voice</button>
+   <button id="tHands" aria-pressed="false">Hands-free</button>
+  </div>
+ </div>
+ <div id="doneBanner" class="banner hidden">Time's up. Nice work. Wrap up whenever you like, or keep going.</div>
+ <div id="log"><div class="inner" id="inner"></div></div>
+ <div class="bar" id="bar">
+  <div class="live" id="live">Tap the mic and speak</div>
+  <div class="microw">
+   <button class="ghost l" id="kb" aria-label="Type instead">⌨ Type</button>
+   <button id="mic" aria-label="Speak"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg></button>
+   <button class="ghost r" id="lang" aria-label="Speech language">日本語</button>
+  </div>
+  <form id="f" class="hidden">
+   <textarea id="inp" rows="1" placeholder="Type Japanese, romaji, English or Korean…"></textarea>
+   <button class="pri" id="send">Send</button>
+  </form>
+ </div>
+</div>
+
+<div id="sheetBg" class="hidden" style="position:fixed;inset:0;background:#0008;z-index:8"></div>
+<div id="sheet" class="sheet hidden"></div>
+
+<script type="application/json" id="kvg">{"あ":["M31.01,33c0.88,0.88,2.75,1.82,5.25,1.75c8.62-0.25,20-2.12,29.5-4.25c1.51-0.34,4.62-0.88,6.62-0.5","M49.76,17.62c0.88,1,1.82,3.26,1.38,5.25c-3.75,16.75-6.25,38.13-5.13,53.63c0.41,5.7,1.88,10.88,3.38,13.62","M65.63,44.12c0.75,1.12,1.16,4.39,0.5,6.12c-4.62,12.26-11.24,23.76-25.37,35.76c-6.86,5.83-15.88,3.75-16.25-8.38c-0.34-10.87,13.38-23.12,32.38-26.74c12.42-2.37,27,1.38,30.5,12.75c4.05,13.18-3.76,26.37-20.88,30.49"],"い":["M21.5,29.66c2.01,2.17,2.61,4.68,2.17,7.43c-3.09,19.16-1.03,32.01,7.93,41.45c6.12,6.45,6.26,3.14,7.04-5.21","M72.96,36.51c9.44,8.05,17.79,18.82,18.41,33.83"],"う":["M42,15.5c5.62,2.12,9.62,3,12.88,3c8.27,0,8,1.12-0.38,5.5","M33,42.38c2.12,1.12,4.12,2.88,8.5,1.38c4.38-1.5,12.75-7.12,18.5-7c5.75,0.12,10.25,5,10.25,18c0,15.49-8.25,30.24-24.37,41.24"],"え":["M40.52,13.25c5.62,2.12,10,3,14.12,3c8.27,0,8,1.12-0.38,5.5","M32.52,45.12c1.88,1.25,4.5,1.75,7.38,0.62c3.29-1.29,17-7.88,21.25-9.88c4.25-2,8.32,0.04,4.38,4.62c-12.26,14.27-27.26,31.52-39.51,44.4c-3.26,3.42-0.58,3.54,1.5,1.37c13.5-14.12,18.12-20.12,23.62-20.12c7.13,0,3.5,16.75,6.75,22.38c3.25,5.63,19.12,3.75,26.12,2.12"],"お":["M22.88,35.12c1.38,1,3.62,2.38,6,2.12c2.38-0.26,19.62-5.12,21.12-5.74c1.5-0.62,4-1.25,5.88-2","M41.5,16.12c2.25,1,3.59,4.39,3.12,7.38c-2.5,16.12-3.37,45.53-2.25,58.38c0.75,8.62-0.64,10.45-7.12,7.12c-5.13-2.62-13.75-8-13.75-12.38c0-7.5,24.38-23.62,44.75-23.62c17.25,0,25,8.25,25,17.25c0,8.25-9.38,18.88-26.75,21","M73,22.12c5.38,2.62,8.88,5.88,10.62,8.25c2.27,3.08,0.38,4.5-1.12,5"],"か":["M24.62,38.62c1.88,1.62,4.65,2.33,8.62,1c25.5-8.5,29.5-4.13,29.5,7.62c0,9.38-1.24,17.46-4.25,25.25c-7.62,19.76-10.87,17.39-16.12,10.89","M48.5,17.5c1,1.38,1.29,4.7,0.5,7.12c-5,15.25-18.02,40.93-19.62,43.88c-3.12,5.75-6.38,11.88-9.38,16.25","M77.37,31.62c7.5,6.88,13.25,15.75,15,24.88"],"き":["M30.5,30.25c1.88,0.75,4.64,1.06,5.88,0.88c6.75-1,22.25-4.5,26.5-6c2.17-0.76,3.5-1.25,4.88-2.12","M36.25,48.7c2.01,0.85,4.97,1.2,6.29,0.99c7.23-1.13,23.82-5.09,28.37-6.79c2.32-0.86,3.75-1.41,5.22-2.4","M42,14.12c1.5,0.88,3.13,2.94,4,5.12c5.5,13.76,16,29.26,26.37,40.76c7.64,8.47,9.12,9.38-6,3.88","M33.75,83.25c10.62,9.75,27.25,8.62,38.12,5"],"く":["M60.66,15c0.5,1.62,0.35,5.44-1,7.38c-6.75,9.62-14.3,19.08-18.62,24.5c-4,5-3.79,7.03-0.88,11c5.5,7.5,12.75,18.75,17.62,27.25c1.48,2.59,2.75,4.75,4.5,8.62"],"け":["M24.67,19.75c1.25,1.5,2.62,3.75,2.12,6.38c-3,15.88-6.5,29.5-4.88,44.62c2.02,18.84,2.25,4.75,6.75-3.5","M53.67,38.62c2.12,1.38,4.28,1.89,6.88,1.5c8.25-1.25,15.39-2.57,20.62-4c2.76-0.74,5.26-1.12,6.88-1.12","M71.67,14.38c2.13,1.37,2.88,3.35,2.88,5.12c0,11.62,0.12,20.38,0.12,30.12c0,20.75-0.62,30.88-12.5,42.25"],"こ":["M34.75,26.75c1.12,0.88,2.91,2.01,6,1.5c7.62-1.25,14.11-2.56,22.38-2.62c15.5-0.12,5.88,5-5.75,9","M30,68.12c2.25,14.5,15.26,17.96,31,16.75c6.5-0.5,11.88-1.25,17.62-2.88"],"さ":["M27,38.9c2.42,1.33,5.38,1.47,8.32,1.06c8.79-1.24,28.67-7.76,34.15-10.43c2.79-1.36,3.78-1.91,6.28-3.53","M41.5,13.88c1.5,0.88,3.63,2.94,4.5,5.12c5.5,13.75,15.25,27.62,26.87,39.5c7.98,8.15,6.38,10-6,3.12","M35.25,80.5c4.5,11.75,20.88,12.5,38.38,7.5"],"し":["M39.12,17.5c1.25,3.12,0.93,6.74,0.38,10.25c-2.12,13.5-3,26.5-3,39.12c0,27.38,19.88,30.12,45.5,17.25"],"す":["M15.5,37.12c2.88,2.12,6.94,1.51,12.75,0.25c16.12-3.5,36.14-5.38,46.62-6.5c7-0.75,11.88-0.62,17.75,0.12","M57.62,13.38c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,35.12,0,40.75c0,14.62-15.62,16.38-15.62,1.75c0-14.25,18-14.12,18,6.38c0,13.25-7.75,21.5-16,28.38"],"せ":["M16.5,49.93c2.88,2.42,6.86,1.57,12.75,0.53c19-3.34,33-5.72,47.12-7.64c6.99-0.95,11.88-1.21,17.75-0.36","M69.74,17.75c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,17.88,0,23.5c0,25.62-5.75,23.25-11.88,19","M35.62,26.25c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,28.38,0,34c0,14.5,6.38,19.55,20.14,19.55c10.24,0,13.74,0.07,22.61-1.68"],"そ":["M38.4,22c1.88,1.25,4.98,1.05,7.5,0.38c6.5-1.75,13.25-3.75,19.38-5.38c4.63-1.23,7.18,2.06,3.62,5.25c-12.12,10.87-31.14,24.4-40,30.25c-6.25,4.12-5.88,5.75,1.38,3.88c17.08-4.42,35.96-8.68,50.12-10.38c9.38-1.12,9.62,0.12,0.5,1.38c-15.82,2.17-34.38,14.25-34.38,26.5c0,12.88,11.62,20.38,31.5,16.62"],"た":["M24.38,35.38c1.38,0.62,3.88,1.51,6.38,1.12c6.5-1,16.25-2.88,24.88-4.75c2.64-0.57,5.38-1.5,7.62-2.38","M45,16.88c0.75,1.25,0.87,3.62,0.38,5.25c-6.35,20.94-12.75,36.37-18.88,52.37c-1.36,3.56-4.75,11.75-6,14.62","M56.38,53.25c12.38-2.75,18.25-3.7,23.62-3.12c15.12,1.62-1.12,2.25-4.25,4.88","M54.13,82.25c4.38,7,14.25,8.12,34.5,5.62"],"ち":["M24.5,32.62c1.38,0.62,3.88,1.51,6.38,1.12c6.5-1,18.25-4.12,26.88-6c2.64-0.57,5.38-1.5,7.62-2.38","M45.62,15.62c0.75,1.25,0.71,3.58,0.38,5.25c-3,15-4.25,22.59-8.38,38.62c-3.25,12.62-5.38,11.12,3.62,4.38c8.29-6.21,19.75-9.5,28.5-9.5c8.62,0,14.58,5.88,14.5,14.5c-0.12,13.5-16.5,20.62-29.88,23.25"],"つ":["M14,44.75c1.88,1.62,4.68,2.09,8.12,0.62c17.88-7.62,30-11.12,44.88-10.88c12.56,0.21,22.98,7.17,22.87,19.17c-0.18,18.77-24.75,28.71-45.01,32.08"],"て":["M20.5,26.38c1.87,1.62,4.42,1.97,8.12,1.37c21.75-3.5,33-5.12,50.12-8.38c12.34-2.34,13-0.88,0.38,1.38c-17.89,3.19-33.78,19.12-33.78,37.62c0,20.5,17.91,30.25,35.16,30.25"],"と":["M35.5,18.38c1.74,0.74,3.62,2.62,4.12,5.37c0.5,2.75,4.75,25,5.38,28.12","M78.12,25.5c0.25,1.88,0.04,4.09-2.25,5.75c-6.37,4.63-13.22,8.49-22.75,15.25c-12.88,9.12-21.62,18.38-21.62,27.5c0,10.12,8.5,13.88,26.88,13.88c6.25,0,14.75-0.12,21.62-1.25"],"な":["M22.88,28.96c1.18,0.58,3.3,1.1,5.47,1.05c5.53-0.13,10.9-0.98,16.52-2.42c4.82-1.23,9.13-3.12,11.38-4.22","M42.99,14c0.63,0.89,0.56,2.52,0.31,3.72c-2.96,14.16-7.95,26.56-14.25,37.87c-2.05,3.69-4.25,7.24-6.55,10.65","M72.26,23.25c6.88,2.5,12.62,5.62,14.75,9.5c4.06,7.41-0.25,3.38-3.5,3.88","M68.88,44.62c-1,1.88-2.14,5.24-1.88,8.25c0.62,7,1.5,13.12,1.5,20.62c0,20-27.88,19.75-27.88,9.38c0-5.62,8.25-8.25,13.88-8.25c8.75,0,21.5,3.25,29.75,11.5"],"に":["M24.53,22.75c1.25,1.5,1.62,3.75,1.12,6.38c-3,15.88-9,32.5-7.38,47.62c2.02,18.84,4.5,5.75,8.5-3.5","M53.2,30.64c0.96,0.79,2.44,1.58,5.1,1.35c6.98-0.61,15.01-3.3,22.04-3.36c13.19-0.11,1.5,3.75-8.39,7.35","M52.53,68c1.76,12.92,11.92,16.01,24.23,14.93c5.08-0.45,8.9-0.8,14.27-2.06"],"ぬ":["M25.38,28.5c2,1.38,2.97,3.23,3.38,5.88c1.87,12.18,4.12,23.92,8.54,34.67c1.79,4.36,3.96,8.33,6.84,12.46","M57.12,19.25c0.88,2.12,1.06,3.79,0.62,5.88c-3.12,15-13.14,39.81-18.12,48.62c-11.87,21-20.62,1.25-20.62-4.5c0-22.63,43.75-44.25,62.36-29.59c7.66,6.03,9.8,14.58,9.14,23.34c-2,26.75-32.88,28.38-32.88,16.88c0-9.38,17.38-7.12,27.12-1.12c3.1,1.91,7.25,5.25,9.5,7.5"],"ね":["M33.29,14.5c1.62,1.62,2.1,3.21,1.88,5.88c-1.03,11.93-2.06,31.66-2.53,53.12c-0.1,4.62-0.18,9.31-0.22,14","M17.16,37.88c1.62,0.88,3.25,1.38,5.62,0.75c2.14-0.56,7.8-2.31,12.37-4.03c6.26-2.35,6.88-1.47,3.12,3.63c-5.56,7.53-13.02,17.38-18.48,26.77c-5.6,9.62-3.45,8.3,2,3c19.12-18.62,38.5-39.12,54.12-39.12c11.38,0,12.88,11.25,12.88,32.5c0,28.62-30.18,24.88-30.18,16.26c0-9.63,18.73-7.82,28.06-1.88c2.75,1.75,5.88,4.88,7.5,6.75"],"の":["M53.82,28.62c1,1.5,1.34,4.12,0.88,6.62c-1.75,9.5-6.89,25-10.75,33.12c-9.63,20.26-16.55,14.74-24.38-1.98c-9.13-19.5,23.5-48.88,50.63-40.38c32.38,10.15,28,54.62-4.75,60.88"],"は":["M24.51,18c1.25,1.5,2.15,4,1.62,6.62c-3.5,17.62-6.98,36.4-4,54.88c2.5,15.5,1.12,2,5.62-6.25","M49.64,37.89c2.41,1.57,4.85,2.16,7.8,1.71c9.36-1.43,17.46-2.94,23.4-4.57c3.12-0.86,5.96-1.29,7.8-1.29","M69.77,16.5c2.25,2.12,2.88,4.12,2.88,6.5c0,2.38,1.5,38.62,1.5,48c0,22.5-30.62,19.62-30.62,10.5c0-9.75,23.88-5.62,29.5-2.88c5.62,2.74,11.98,8.26,13.36,9.38"],"ひ":["M20,25.12c1.25,0.88,3.75,2.25,6.5,1.38c2.75-0.87,7.31-2.38,11.38-4.5c6-3.12,8.42-1.01,4.25,4c-27.13,32.62-23.76,58.5-1.52,62.88c18.07,3.56,37.63-16.38,35.63-56.51c-0.72-14.5-0.17-14.78,4.12-1.75c3.76,11.38,10.26,20.76,16.14,26.5"],"ふ":["M42.63,15.62c3.62,3.38,7.5,5.38,12.74,6.13c9.59,1.37,3.5,3.38-1.88,6.12","M43.63,46.88c1.88,4.62,7.5,9.41,14.25,17.5c10.62,12.74,0.49,30-19.13,21.62","M16.5,73.38c0.75,4,1.88,8.12,5,10.12c1.16,0.74,0.12-3.38,13.25-9.12","M80.13,61.88c5.12,3.38,10.28,7.49,11.38,8.88c6.75,8.5-0.25,4.62-4.62,7.12"],"へ":["M15,48.75c2.25,1.62,4.67,1.96,7-0.38c3.62-3.62,7.46-6.54,11.25-10.5c5.5-5.75,8.48-4.75,13.12-0.88c12.12,10.12,30.38,25.12,33.38,27.38c3,2.26,12.37,10.38,13.87,11.63"],"ほ":["M24.51,18.75c1.25,1.5,2.15,4,1.62,6.62c-3.5,17.63-6.98,37.4-4,55.88c2.5,15.5,1.12,2,5.62-6.25","M53.08,21.13c1.9,1.28,3.82,1.76,6.14,1.4c7.36-1.17,13.73-2.4,18.41-3.73c2.46-0.7,4.69-1.05,6.13-1.05","M53.83,44.3c2.21,1.44,4.46,1.98,7.16,1.57c8.59-1.31,15.78-2.44,21.23-3.94c2.87-0.79,5.72-1.18,7.41-1.18","M72.51,23c1.38,1.62,1.62,4.12,1.62,6.5c0,2.38,2,35.12,2,44.5c0,17.5-29.88,17.12-29.88,8c0-9.75,21.38-7.88,29.5-2.88c5.33,3.28,12,8.25,13.38,9.38"],"ま":["M29.83,32.28c2.2,1.15,4.43,1.5,7.14,1.26c11.54-1.04,25.94-3.12,34.66-4.85c2.87-0.57,5.45-0.44,7.13-0.44","M33.83,51.84c2.45,1.61,4.94,1.72,7.94,1.26c9.52-1.46,17.87-3.1,27.03-5.16c3.22-0.72,6.34-1.32,8.21-1.32","M55.81,14c1.52,1.8,1.8,4.57,1.8,7.19c0,2.63,0.46,43.88,0.46,54.25c0,21.3-30.07,19.96-30.07,9.86c0-10.79,25.88-9.93,38.57-3.18c6.12,3.25,11.55,6.38,14.8,9.13"],"み":["M32.5,26c1.88,1.75,4.06,1.7,6.88,1.25c3.88-0.62,7.62-1.75,11.88-3.12c4.26-1.37,6.25-0.12,4.5,5.12c-1.75,5.24-6.66,17.39-12,30.12c-13.63,32.51-29.26,29.26-29.26,18.63c0-14.25,20.48-15.36,33-13.5c18.5,2.75,30,6.62,44.38,14.25","M79.38,54.75c0.75,2.38,0.49,4.37,0,6.25c-2.12,8.12-7.5,25-22.12,33.75"],"む":["M19.59,31.65c2.1,1.55,4.24,1.66,6.81,1.21c8.17-1.41,15.33-2.98,23.19-4.96c2.76-0.69,5.44-1.27,7.05-1.27","M37.02,15.5c1.62,1.25,2.31,2.88,2.12,5.25c-0.88,11.12-1.5,20.75-4,34.88c-3.61,20.44-19.25,16.99-18.62,7.37c0.5-7.74,6.25-12.86,12.62-13.5c5-0.5,14.28,1.93,5.88,15c-12.62,19.62-11.42,24.51,5.11,25.54c10.98,0.68,19.26,0.72,28.49-0.92c14.15-2.5,7.4-2.63,7.4-11.13","M78.52,36.25c6.88,3.12,11.71,5.95,14.88,10.12c6.25,8.25-1.38,3.62-4.5,4.5"],"め":["M27.48,31.75c1.75,1,2.41,3.09,2.5,5.25c0.5,11.62,2.75,23.5,7.25,31.38c1.39,2.44,5.38,8.5,7.25,10.38","M59.6,19.38c1,1.5,1.35,4.12,0.88,6.62c-2.75,14.62-13.62,37.75-20.1,47.24c-12.28,17.14-16.78,13.14-22.28,0.64c-5.38-15.38,26.4-42.18,53.42-35.28c29.08,8.27,23.96,46.02-7.98,50.15"],"も":["M49.17,14.75c1.88,1.88,1.86,4.52,1.12,8c-3,14.25-5,26.62-7,42.12c-2.55,19.73-0.75,29.88,17,29.86c20.25-0.02,28.63-13.11,20.01-35.73","M26.54,34.62c1.12,0.88,2.87,2.21,6,2c11.12-0.75,20-2.12,27.74-3.46c3.88-0.67,5.88-1.17,8.88-1.04","M26.42,53.38c-1.5,4,1,6.75,7.75,6.75c8.75,0,17.62-1,22.88-1.88c2.01-0.33,5.38-1,7.5-1.75"],"や":["M18,49.38c1.88,1.62,5.25,2.5,8.62,0.88c18.51-8.88,35.76-19.38,50.83-19.26c9.02,0.14,16.01,4.13,15.93,12.29c0,8.33-10.88,16.58-24.5,17.83","M47.13,15.88c5.12,0.88,10.41,4.05,11.5,6.62c2.12,5-1,2.38-2.88,2.62","M30,24.38c2.38,1.88,3.28,2.87,3.88,5.25c2.62,10.5,11.12,41.12,14.75,52.5c0.65,2.04,1.88,6.25,2.88,9.38"],"ゆ":["M21.05,25.38c1.38,1.5,2.02,4.13,1.5,6.25c-2.88,11.75-4,22.25-2.12,35c2.77,18.85,1.12,3.88,3.25-1.5c9-22.75,27.24-34.5,44.38-34.5c16.88,0,21.88,11.38,21.88,20.25c0,27.38-30.88,29.62-43,16.75","M58.42,16.75c2.62,1.75,3.17,3.13,3.5,7.12c0.88,10.5,1.4,18.72,1.62,29.38c0.5,24-6.25,32-12.38,39.25"],"よ":["M58.24,35.38c7.5-1.28,13.74-2.63,18.5-4.1c2.5-0.77,4.77-1.15,6.25-1.15","M54.62,13.88c2.25,2.12,2.98,4.13,2.88,6.5c-0.75,17-0.12,34.88,1.39,53.5c1.88,23.07-34.89,20.88-34.89,11.5c0-12,26.25-8,35.98-4.12c8.1,3.23,11.52,4.88,18.52,10.38"],"ら":["M35.33,15c3.75,3,9.22,4.41,16.5,4.25c11.12-0.25-0.25,2.38-1.25,3.5","M35.83,35.75c-2.14,4.34-2.79,8.67-3.11,13.24c-0.42,5.84-0.31,12.05-2.14,19.13c-3.16,12.27,1.49,4.77,3,3.5c11.88-10,21.7-12.67,32.61-12.49c9.21,0.15,16.85,5.19,16.76,13.88c-0.12,13.6-14.24,21.49-32.49,22.49"],"り":["M38.75,25.25c1.25,1.5,2.24,4.03,1.62,6.62c-2.88,12.13-6.29,29.65-4.25,42.38c2,12.5,1.75-0.75,5.62-6.25","M69.37,18.75c2.25,2.12,2.88,4.12,2.88,6.5c0,2.38,0,26.38,0,35.75c0,16.5-5,25.75-12.62,33.12"],"る":["M34.31,20.38c1.75,1.25,4.62,2.62,8.5,1.5c3.88-1.12,9.62-2.5,15.62-4.62c6-2.12,7.5-0.12,4.38,4.25c-3.12,4.37-18.89,24.62-27.75,34c-8.5,9-13.09,11.89,0.75,3.25c15.62-9.75,43-10.88,43,13.38c0,22.5-40.88,24.5-40.88,12.62c0-11.25,18.12-8.75,24.38-0.38"],"れ":["M34.48,13c1.5,1.38,2.83,3.74,2.5,6.38c-0.5,4-2.75,44.5-2.75,52.88c0,8.38,0.12,16.62,0.12,19.5","M16.98,40.75c2.12,1.38,3.74,1.46,7.5,0c4.5-1.75,6.55-2.66,13-5.5c4.25-1.88,4.4,0.24,2.5,3.5c-5.25,9-10.5,16.75-18.88,27.62c-7.55,9.81-6.93,12.85,3.25,3.12c14-13.38,20.34-19.76,33.88-32.5c6.38-6,19.39-12.09,18.14,0.88c-1.02,10.63-1.89,22.13-2.29,30.75c-1.02,21.71,11.53,18,20.15,8.63"],"ろ":["M36.95,21.88c1.5,2,4.62,3.62,8.5,2.5c3.88-1.12,8.12-2.25,14.12-4.38c6-2.13,6.53-0.1,3.38,4.25c-7.88,10.88-18,22.75-27.5,35.25c-7.49,9.86-10.68,11.32,2.88,2.25c17.38-11.62,46.62-14,46.62,8.12c0,15.62-16,22.5-32.12,25.12"],"わ":["M38.53,14.75c1.5,1.38,2.22,3.73,2,6.38c-1,11.87-2.75,44.49-2.75,52.87c0,8.38-0.62,16.62-0.62,19.5","M17.53,40.75c2.12,1.38,3.68,1.3,7.5,0c5.88-2,9.8-3.16,16.25-6c4.25-1.88,6.12,0,2.75,4c-6.72,7.96-13,16.5-22.12,27.88c-7.75,9.66-7.54,12.21,3,2.88c21.88-19.38,49.75-35.62,63.5-21c14.36,15.27,1.62,36.62-23.38,42.62"],"を":["M28.56,27.87c1.62,1.13,3.17,1.64,6.01,1.12c10.86-1.99,16.74-3.37,24.71-4.72c3.64-0.62,5.65-0.93,8.4-0.75","M49.93,14.38c0.75,1,1.48,3.22,0.38,5.62c-4.62,10.12-10,20.75-17.12,30.25c-9.25,12.33-9.25,11.19,2.12,2.5c9-6.88,23.75-12.12,22.88,19.88","M83.06,39.88c0.62,1.75,0,4-3,5.75c-3,1.75-49.62,24.16-44.75,38.25c3.28,9.48,17.93,9.12,29.98,7.75c4.48-0.51,9.15-1.12,12.4-1.75"],"ん":["M56.35,16.5c0.75,1.75,1.13,5.83-0.38,8.25c-7,11.25-27.22,43.47-33.88,54.37c-9,14.75-7.62,16.25,1.5,1.25c17.86-29.36,32-23.76,32-6.75c0,25,19,26.5,34.25-5"],"ア":["M23.5,26.25c2.41,1.56,3.98,1.44,8.51,0.75c11.4-1.75,37.77-5.5,48.28-6.78c5.23-0.64,7.99,2.06,2.62,6.04c-6.75,5-13.12,9.5-23.25,16","M53.12,41.12c0.79,1.5,1.02,3.24,0.58,5.28c-4.04,18.48-9.92,31.85-19.92,45.48"],"イ":["M69.75,16.75c0.12,1.75-0.34,3.86-1.62,5.5c-10.13,12.87-23.75,29.63-45.63,42.87","M56.38,43.88c1,1.12,1.25,3,1.25,4.62c0,1.62,0,32.75,0,34.62c0,1.87-0.13,9.13-0.13,11.76"],"ウ":["M53.25,14.62c1,1.12,1.25,3,1.25,4.62c0,1.62,0,10.76,0,12.64","M26.5,31.25c1,1.12,1.22,3,1.25,4.62c0.09,4.45,0.29,10.95,0.45,16.37c0.07,2.5,0.14,4.77,0.18,6.5","M29.12,35.88c19.38-2.25,40.25-4.25,49-5.5c8.75-1.25,8.28,0.84,6.25,6.88c-5,14.88-20.12,43.5-41,56.62"],"エ":["M31.87,35.68c2.32,0.71,5.14,0.66,7.48,0.29c8.57-1.35,22.4-2.85,33.66-3.85c2.26-0.2,4.52-0.19,6.77,0.22","M53.34,38.13c1,1.12,1.31,3,1.25,4.62c-0.18,4.74-0.51,12.89-0.83,22.25c-0.08,2.31-0.16,4.7-0.23,7.12","M19,75.46c3.41,0.94,7.57,0.88,11.01,0.39c17.78-2.48,34.53-3.86,50.55-3.9c3.34-0.01,7.23,0.42,10.46,1.8"],"オ":["M19.5,37.85c3.91,1.78,7.55,1.55,11.01,1.02c18.03-2.75,34.4-4.5,50.55-5.41c3.34-0.19,6.35,0.17,10.46,1.38","M60.38,16.38c1.32,1.49,1.65,3.97,1.65,6.12c0,8-0.25,46.23-0.25,58.63c0,20.38-5.88,7.5-9.25,5.5","M60.29,36.38c0,1.62-1.64,3.61-3.62,6c-7.88,9.5-21.12,22.75-34.62,33"],"カ":["M25.5,40.62c1.88,1.25,4.51,1.87,7.12,1.5c17.88-2.5,32.78-4.51,42.5-5.88c7.12-1,10.59,0.24,8.62,7.88c-2.12,8.25-4.47,17.81-9.25,29.12c-10.49,24.88-14.11,14.51-19.24,11.88","M55.88,17.12c0.88,1.62,1.29,3.83,0.75,6.75c-4.25,22.88-15.88,45.25-30.25,58.88"],"キ":["M27,40.5c1.75,0.62,4.77,1.09,7.25,0.38c11.75-3.38,30.62-8.13,37.5-9.88c2.62-0.67,6.75-1.12,9-1","M19.5,65.8c2.28,0.84,6.24,1.18,9.46,0.17c17.79-5.59,32.67-9.09,49.17-12.99c3.43-0.81,8.81-1.52,11.74-1.35","M48.87,16.75c2.5,1.75,3.43,3.24,3.88,6.12c2.12,13.62,6.38,45.38,8.25,59.25c0.4,3,1,8.38,1.38,11.12"],"ク":["M50,19.62c0.38,1.5,0.34,3.48-0.5,5.12c-4.12,8.12-7.88,15.5-16.12,24.12","M51.25,28.62c2.62,0.25,5.67-0.39,7.62-0.88c6-1.5,9.75-2.38,15.12-3.88c5.79-1.62,7.53-0.42,5.12,4.88c-10.36,22.88-26.24,44.14-48.61,60.51"],"ケ":["M40.96,17.88c0.44,1.9,0.39,4.42-0.59,6.5c-4.82,10.31-9.21,19.67-18.87,30.62","M37.88,37.62c2.12,0.88,4.15,1.04,6.62,0.5c12.62-2.75,25.5-4.88,35.75-6.5c3.61-0.57,6.25-0.75,9.25-0.5","M64.46,38.88c0.44,1.9,0.5,4.27-0.08,6.5c-3.63,13.75-9.25,31.25-24.63,43.87"],"コ":["M30.13,35c1.75,1,3.01,2.18,6.5,1.62c14.25-2.25,29.62-4.25,37.38-5.5c9.37-1.51,9.88,0.25,8,7.5c-2.77,10.71-5.25,22.12-7,34.88","M27.5,77.38c2.62,1.12,4.38,1.51,8.25,1c11.38-1.5,22.62-3,33.75-3.38c4-0.13,5.88,0,9.62,0.5"],"サ":["M16.5,44.34c2.84,1.27,4.77,1.91,8.93,1.13c17.2-3.22,40.45-5.35,58.53-5.34c4.33,0,6.92,0.37,10.42,0.82","M36.63,23.38c1.12,1.38,1.19,2.5,1.25,4.75c0.25,9,0.38,20.25,0.75,28.88c0.14,3.25,0.38,7.12,0.38,9.25","M69.63,16.62c1.5,2,1.62,2.87,1.62,6.25c0,8.25-0.16,9-0.16,15.88c0,23.25-9.34,42.5-23.21,53"],"シ":["M39.87,19.75c5.14,1.57,9.79,6.01,11.5,8.62","M26,42.62c3.25,0.88,10.25,5.5,12.25,8.13","M33,85c3.75,0.88,7.12,0.49,10.38-1.38c17.87-10.24,32.37-23.87,46.12-42.87"],"ス":["M30.13,29.38c1.75,1.5,4.15,1.98,6.62,1.38c13.25-3.25,24.25-5.62,31.25-7.38c7-1.76,8.64,1.16,6.5,5.75c-11.24,24.12-28.37,45.87-53.5,57.25","M61,57.25c11,7.38,21,17,28,28.62"],"セ":["M17,49.38c3.12,1.5,5.04,2.18,8.62,1.38c23.5-5.25,31.24-7.43,50.62-11.62c23.12-5,6.5,7.75-3.25,18.12","M42.38,19.5c2,2.25,2.15,3.5,2.12,6.62c-0.12,17.5-0.88,31.75-0.88,41.12c0,14,3.13,16.99,12.38,17.12c8.38,0.12,14.12,0.12,18,0.12c3.88,0,7.5-0.5,10.5-1.12"],"ソ":["M23.5,25.5c3.92,4.1,7.71,9.93,10.75,17.88","M83.5,21c1.25,2.5,1.3,4.44,0.12,8.5c-5.87,20.38-26.24,49.5-45.62,61.25"],"タ":["M48.83,19.75c0.43,1.72,0.39,4-0.58,5.89c-4.77,9.34-9.1,17.82-18.63,27.73","M49.75,30.38c2.75,0.5,5,0,7.62-0.62c6.02-1.43,10.5-2.62,15.88-4.12c5.79-1.62,8.22,0.31,5.88,5.62c-10.88,24.62-22.13,43.99-50.13,59.99","M43.38,45.62c6.75,3.5,10.62,7.88,14.75,15.25"],"チ":["M69.76,15.25c-0.38,2.62-2.01,4.37-3.88,5.38c-7.88,4.25-18.62,9.75-35.5,13.25","M18.5,51.5c2.88,0.88,4.39,1.65,7.88,1.25c22-2.5,36.38-4.25,56.12-4.88c4.88-0.15,7.88,0.51,10.88,1.51","M54.88,30.75c0.88,0.75,1.75,2.49,1.75,4.75c0,6.03,0.03,11.25,0.03,18.27c0,14.98-5.03,29.48-16.53,39.23"],"ツ":["M21.5,31.38c2.38,3,4.5,9.38,4.88,13.88","M45.62,23.75c3.38,3.5,6.62,9.5,7,14.88","M84.62,27.88c0.75,2.25,0.39,5.26-0.75,8c-7.63,18.37-21.25,41.12-46,52.5"],"テ":["M36.5,21.5c2.12,1.25,4.38,1.59,7.25,1.25c10.62-1.25,16.88-2.25,24.62-3.25c3.73-0.48,5.63-0.5,8.13-0.25","M20,44.12c2.88,1,5.26,1.05,7.5,0.75c22.38-3,37-5.62,54.13-6.12c5.62-0.16,7.75,0,10.38,0.62","M58,43.25c0.88,1,1.32,2.63,1.12,4.38c-1.74,15.37-11.62,34.99-24.62,41.87"],"ト":["M44,16.38c1.25,1.12,2.12,3.25,2.12,5.5c0,26.12,0,53.5,0,57.62c0,4.12,0,10.5,0,13.38","M49.24,43.12c11.75,4.12,18.25,10.62,24.5,18.75"],"ナ":["M18.5,44.12c2.62,1,4.77,1.17,9.12,0.5c19.38-3,37.75-4.75,52.38-5.62c3.75-0.22,8.88-0.25,11.88,0.12","M53.26,14.5c1.75,1.25,2.75,3,2.75,6c0,3,0.12,21.5,0.12,24.25c0,20-6,37.62-18.38,49.12"],"ニ":["M32.63,34.69c2.5,1.19,4.33,1.6,7.45,1.35c11.55-0.91,18.3-2.41,27.04-3.18c2.64-0.23,6.27-0.16,8.39,0.08","M20,74.88c2.62,1,4.78,1.45,9.12,0.75c20.25-3.25,36.5-3.88,52.38-3.88c3.75,0,8,1,11.12,2.38"],"ヌ":["M33.38,27.62c2.75,1.25,5.38,1.16,8.5,0.62c10.12-1.75,19-3.12,28.62-5c6.67-1.3,7.75-0.12,5.38,5.62c-6.7,16.22-20.63,40.52-48.88,57.89","M44.88,46.38c12,6.75,22.38,15.38,30.62,28.12"],"ネ":["M51.38,12.38c3.38,2.12,8,5.88,11,10.88","M26.88,36.16c2.62,1.46,5.45,1.93,8.5,1.19c10.75-2.6,20.75-4.98,30.88-7.5c6.53-1.62,7.81,1.27,4.62,4.68c-11.63,12.47-22.76,23.35-48.88,37.97","M54.38,54.12c1.38,1.75,1.62,3.5,1.62,6c0,2.5,0,27.5,0,29.38c0,1.88,0,4,0,6.88","M65.38,53.62c12.5,6,19.88,11.75,24.88,18.88"],"ノ":["M72.37,25.25c0.75,2,0.92,4.89,0.25,7.25c-7.12,25-25.38,44.75-43.62,56.88"],"ハ":["M39.33,36.88c0.38,1.14,0.46,2.88-0.12,4.14c-6.33,13.73-13.33,23.86-22.21,32.23","M65.5,36.38c13,9.12,23.12,22.62,28,33.38"],"ヒ":["M35.38,44.5c1.75,1.38,4.51,2.19,6.88,1.88c10.24-1.38,17.24-2.88,24.24-4.26c3.01-0.59,7.12-1,9.38-0.88","M31,17.62c1.38,1.26,1.88,3.38,1.88,6.13c0,2.75-0.88,44-0.88,47.25c0,9.75,4,14.62,13.75,14.62c6,0,16.38,0.12,21.38,0c5-0.12,9.5-0.62,13.5-1.5"],"フ":["M24.5,30c1.88,1.88,3.5,2.04,6.5,1.62c14.5-2,29-4.38,43.75-6.88c6.82-1.16,10.58,2.29,6.88,9.12c-10.38,19.14-21.25,39.52-50.01,53.64"],"ヘ":["M15.5,49.02c2.78,1.55,5.39,0.64,6.95-0.9c4.05-4.01,9.47-8.3,12-10.88c3.16-3.23,7.32-5.26,12.01-1.16c11.25,9.82,25.03,21.45,35.78,30.36c4.28,3.55,7.71,6.85,11.25,9.56"],"ホ":["M22.63,40.38c2.62,1,4.75,1.71,9.12,1.25c17.75-1.88,29.25-2.75,45.38-3.88c3.74-0.26,7.38-0.12,11.12,0.62","M53.75,17.12c1.38,1.88,1.38,4.5,1.38,7.38c0,2.88-0.12,46.62-0.12,51.88c0,23.12-6.25,11.25-9.75,9.62","M27.38,59.38c0.5,9.25-1.38,16.62-6.38,21.88","M73.25,52.75c10.88,9.63,15.5,17.63,16.63,24.87"],"マ":["M21.5,33.75c1.88,1.88,3.5,1.99,6.5,1.62c19.62-2.38,33.5-4,51.25-6.38c6.85-0.92,9.37,1.67,4.38,7.62c-7.12,8.5-17.88,20-28.75,31.62","M43.38,58.88c8.43,6.5,16.6,15.93,20.25,26.25"],"ミ":["M41.87,20c10.4,2.57,20.5,6.3,25,10.38","M42,46.88c10.72,2.69,21.11,6.6,25.75,10.88","M36.5,75c15.71,4.49,30.95,11,37.75,18.12"],"ム":["M53.84,22.5c0.88,1.75,0.78,4.57-0.38,6.88c-9.25,18.38-16.19,30.96-25.25,45.75c-3.75,6.12-3,8.38,4.38,7.12c7.38-1.26,46.62-8.12,49.62-8.88","M72.21,60.12c6.88,6.38,13.62,14.88,16,25.38"],"メ":["M73.38,19.12c0.88,1.75,0.48,4.44-0.38,6.88c-7.75,22.12-21.75,47.62-45,62.88","M39.51,39.5c16.54,7.76,32.12,18,38.5,30.88"],"モ":["M27.88,26.19c2.5,1.19,4.33,1.6,7.45,1.35c11.55-0.91,21.93-2.16,32.79-3.93c2.62-0.42,6.27-0.41,8.39-0.17","M17.5,54.38c2.62,1,4.78,1.45,9.12,0.75c20.26-3.25,33.88-5.38,51.64-6.13c3.75-0.16,7.38,0.25,11.12,0.88","M48.76,29.88c1.12,1.62,1.42,3.62,1.42,6.12c0,6.53-0.65,33.56-0.65,35.88c0,7.67,3.09,11.08,10.53,11.76c5.33,0.49,12.31,0.24,16.37,0c4.46-0.26,6.52-0.74,9.59-1.43"],"ヤ":["M18,45.75c2.12,1.62,6.15,2.35,10.12,1.38c18.88-4.62,33.39-7.83,48.88-11.88c22-5.75,1.5,14.25-2.75,20","M38.47,19.38c1.65,1.4,2.54,2.67,3.18,5.21c0.64,2.54,11.95,52.9,12.59,55.57c0.64,2.67,2.16,9.16,3.05,12.46"],"ユ":["M29.5,35.38c2.38,1.5,5.14,2.08,9.25,1.5c13.25-1.88,18.02-2.4,27.62-4c6.75-1.12,7.78,0.16,6.5,6.38c-2.38,11.5-4.88,24.5-6.5,34.5","M17,76.88c2.75,1.5,4.76,2.05,9.12,1.5c22.62-2.88,36-3.88,54.12-3.88c3.75,0,7.38,0.5,11.12,1.12"],"ヨ":["M29.13,30.12c2.38,1.5,5.12,1.98,9.25,1.5c14-1.62,26.71-3.04,36.38-4.25c6-0.75,6.88,0.5,6.5,6.38c-1,15.51-1.89,30.63-3.01,42.25","M29.25,52.88c2.38,1.5,5.12,1.98,9.25,1.5c10.5-1.22,22.81-2.29,31.11-3.04c2.77-0.25,5.27,0.04,7.77,0.54","M23.5,78.84c2.75,1.3,4.74,1.68,9.12,1.3c12.5-1.08,29.37-2.9,41.38-2.9c3.38,0,5.62,0,9.38,0.54"],"ラ":["M38.63,21.06c2.07,1.86,4.43,2.53,8.05,2.15c9.2-0.96,14.34-2.01,21.57-2.95c2.41-0.31,4.13-0.53,6.51-0.19","M26,41.89c2.38,1.7,5.12,2.24,9.25,1.7c14-1.84,31.21-4.95,40.88-6.32c6-0.85,8.14,0.62,6.25,5.72c-6.88,18.62-22,38.25-45.25,48.62"],"リ":["M35,18.38c1.12,1.5,1.62,3,1.62,4.88c0,1.88,0,25,0,27c0,2,0,6.12,0,7.75","M71,15.38c1.5,1.25,2.38,3.12,2.38,5.38c0,2.26-0.12,28.88-0.12,32.88c0,19.62-9.5,32.25-21.75,40.38"],"ル":["M34.38,31.88c1.12,1.5,1.72,3,1.62,4.88c-1.12,22.88-8.88,40.62-17.5,49.5","M56.51,19.62c1.5,1.25,2.38,3.12,2.38,5.38c0,2.26-0.12,47.62-0.12,51.62c0,10.5,0.52,10.21,9.38,2.75c9.5-8,16.5-14.62,26.38-25.62"],"レ":["M34.5,19.75c1.5,1.25,2.38,3.12,2.38,5.38c0,2.26-0.12,50.12-0.12,54.12c-0.02,8.75-0.14,8.63,9.36,3.75c13.23-6.79,33.38-22.5,43.25-33.5"],"ロ":["M25,33.25c1.5,1.25,2.16,3.14,2.38,5.38c0.96,10.07,2.14,23.67,3.14,34.88c0.31,3.4,0.59,6.58,0.86,9.38","M28.13,36.12c9.25-1,37.62-3.12,45.62-4.25c8-1.13,9.57,0.53,8.38,6.62c-2.13,10.89-4.13,21.89-6.75,34.89","M32,78.12c5.38-0.5,33.62-3,36.5-3c2.88,0,7.88-0.25,11.5,0.25"],"ワ":["M25,23.62c1.5,1.25,2.16,3.14,2.38,5.38c0.96,10.07,0.89,8.17,1.89,19.38c0.31,3.4,0.59,6.58,0.86,9.38","M27.75,26.38c3.12,0.38,5.16,0.22,8.23-0.06c13.77-1.29,27.15-2.32,41.65-3.7c8.04-0.76,9.44,0.51,8.38,6.62c-4.76,27.26-20.64,47.64-43.88,61.51"],"ヲ":["M30.24,25.14c2.38,1.7,5.11,2.13,9.25,1.7c12.32-1.29,21.94-2.6,30.48-3.64c2.81-0.34,5.51-0.65,8.14-0.93","M29,46.69c2.25,1.44,4.44,1.9,8.05,1.4c8.19-1.15,19.93-2.64,28.56-3.79c2.38-0.31,4.65-0.62,6.75-0.92","M78,22.88c0.88,2,0.62,4.64,0.12,7c-4.88,22.5-23.5,47.12-44.12,60.74"],"ン":["M26.5,24.88c5.76,2.15,12.68,8.47,15.75,14.25","M28.62,83.75c2.5,1.62,5.12,0.96,7.75-0.62c20.13-12.13,35-24.63,49.63-41.13"]}</script>
+<script>
+{
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+const todayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){console.warn(e)}}};
+const hasKanji=t=>/[一-鿿々]/.test(t);
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const idb=(()=>{let dp;
+ const open=()=>dp||(dp=new Promise((res,rej)=>{const r=indexedDB.open('tonights-talk',1);r.onupgradeneeded=()=>r.result.createObjectStore('talks',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('talks',mode);const r=fn(t.objectStore('talks'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+ return{put:o=>tx('readwrite',s=>s.put(o)),get:id=>tx('readonly',s=>s.get(id)),all:()=>tx('readonly',s=>s.getAll()),del:id=>tx('readwrite',s=>s.delete(id))};
+})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+
+/* ================= state ================= */
+let prefs=Object.assign({scene:'free',topic:'',style:'casual',level:'2',mins:'10',model:'claude-opus-5-5',explain:'English',voiceName:'',goal:'5',autoSend:'1',hands:'0',furi:true,rom:true,showEn:false,voice:true,micLang:'ja-JP',script:'h',kmode:'chart',rows:['a','ka']},LS.get('jt-prefs',{}));
+const savePrefs=()=>LS.set('jt-prefs',prefs);
+let sessions=LS.get('jt-sessions',[]),phrases=LS.get('jt-phrases',[]),kstat=LS.get('jt-kana',{});
+let profile=Object.assign({about:"I like movies, music and traveling. I travel to Japan often and meet new people, so I want small talk, slang, and to talk about myself. I speak Korean and English, and I know Chinese characters.",facts:[]},LS.get('jt-profile',{}));
+const saveProfile=()=>LS.set('jt-profile',profile);
+const MILESTONES=[
+ ['intro','Introduce yourself naturally'],['hobby','Talk about movies or music you like'],['travel','Tell a story about a trip'],
+ ['opinion','Give and explain an opinion'],['follow','Ask good follow-up questions'],['react','React naturally (まじで、へえ、なるほど…)'],
+ ['slang','Use casual slang the right way'],['plans','Make plans or invite someone'],['past','Talk about the past in detail'],
+ ['future','Talk about hopes and future plans'],['joke','Joke around or tease lightly'],['mostlyjp','A whole talk mostly in Japanese']];
+
+/* ================= sessions & stats ================= */
+function putSession(x){const i=sessions.findIndex(y=>y.id===x.id);if(i<0)sessions.push(x);else sessions[i]={...sessions[i],...x};LS.set('jt-sessions',sessions)}
+function putPhrase(p){if(phrases.some(x=>x.jp===p.jp))return;phrases.unshift(p);LS.set('jt-phrases',phrases);renderPhrases()}
+function delPhrase(id){phrases=phrases.filter(p=>p.id!==id);LS.set('jt-phrases',phrases);renderPhrases()}
+function streakInfo(){
+ const days=new Set(sessions.map(s=>s.date));let streak=0;const d=new Date();
+ if(!days.has(todayKey(d)))d.setDate(d.getDate()-1);
+ while(days.has(todayKey(d))){streak++;d.setDate(d.getDate()-1)}
+ const sorted=[...days].sort();let best=0,run=0,prev=null;
+ for(const k of sorted){const t=new Date(k+'T12:00');run=prev&&(t-prev)/864e5<1.5?run+1:1;best=Math.max(best,run);prev=t}
+ return{days,streak,best};
+}
+function renderHome(){
+ const {days,streak}=streakInfo();
+ $('#sStreak').textContent=streak;
+ $('#sMin').textContent=Math.round(sessions.reduce((a,s)=>a+(s.minutes||0),0));
+ $('#sPh').textContent=phrases.length;
+ const w=$('#week');w.textContent='';const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const k=todayKey(x);
+  const dv=el('div','day'+(days.has(k)?' on':'')+(i===0?' today':''));dv.append(el('i'),document.createTextNode(i===0?'Today':names[x.getDay()]));w.append(dv)}
+ $('#nudge').textContent=days.has(todayKey())?'You already talked today. おつかれさま! Another round never hurts.':streak?`Talk tonight to make it ${streak+1} nights in a row.`:'A few minutes tonight starts your streak.';
+ renderPhrases();
+}
+
+/* ================= aligned Japanese ================= */
+function jpLine(arr,cls){
+ const s=el('div','jl'+(cls?' '+cls:''));
+ for(const g of Array.isArray(arr)?arr:[]){
+  const t=String(g&&g.t||'');if(!t)continue;const r=String(g&&g.r||''),m=String(g&&g.m||'');
+  const w=el('span','w');w.append(el('span','fu',r&&hasKanji(t)?r:' '),el('span','tx',t),el('span','ro',m||' '));s.append(w)}
+ return s;
+}
+const plain=a=>(Array.isArray(a)?a:[]).map(g=>String(g&&g.t||'')).join('');
+const romajiOf=a=>(Array.isArray(a)?a:[]).map(g=>String(g&&g.m||'')).filter(Boolean).join(' ');
+
+/* ================= voice out ================= */
+const synth=window.speechSynthesis||null;let jaVoices=[];
+function loadVoices(){if(!synth)return;jaVoices=synth.getVoices().filter(v=>/^ja/i.test(v.lang));const s=$('#voiceSel');s.length=1;
+ for(const v of jaVoices){const o=el('option',null,v.name);o.value=v.name;s.append(o)}s.value=jaVoices.some(v=>v.name===prefs.voiceName)?prefs.voiceName:''}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+function say(text,{rate,onend}={}){
+ if(!synth||!text){onend&&onend();return}
+ synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=rate||(prefs.level==='1'?0.85:1);
+ const v=jaVoices.find(v=>v.name===prefs.voiceName)||jaVoices[0];if(v)u.voice=v;
+ let done=false;const fin=()=>{if(!done){done=true;onend&&onend()}};u.onend=fin;u.onerror=fin;synth.speak(u);
+}
+
+/* ================= Claude ================= */
+let client=null,clientKey='';
+async function getClient(){
+ const key=LS.get('jt-key','');if(!key)throw{code:'no_key'};
+ if(client&&clientKey===key)return client;
+ let mod;try{mod=await import('https://esm.sh/@anthropic-ai/sdk@1.21.0')}catch{mod=await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.21.0/+esm')}
+ const Anthropic=mod.default||mod.Anthropic;
+ // Plain fetch: some viewers relay requests and cannot copy Headers or AbortSignal objects (DataCloneError).
+ const plainFetch=(url,init={})=>{const {signal,headers,...rest}=init;return window.fetch(String(url),{...rest,headers:Object.fromEntries(new Headers(headers||{}).entries())})};
+ client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true,fetch:plainFetch,maxRetries:1});clientKey=key;return client;
+}
+async function askJSON(content,schema,maxTokens=4000){
+ const c=await getClient();const model=prefs.model||'claude-opus-5-5';
+ const req={model,max_tokens:maxTokens,messages:[{role:'user',content}],output_config:{effort:'low',format:{type:'json_schema',schema}}};
+ const res=model==='claude-haiku-5-5'?await c.messages.create(req):await c.beta.messages.create({...req,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'});
+ if(res.stop_reason==='refusal')throw{code:'refusal',message:'The model declined this one.'};
+ return JSON.parse(res.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
+}
+function errText(e){
+ const st=e&&e.status;
+ return e&&e.code==='no_key'?'Add your Anthropic API key in the Me tab first.':
+  st===401?'Your API key was not accepted. Check it in the Me tab.':
+  st===429?'Rate limited. Wait a minute and try again.':
+  st===400&&/credit/i.test(e.message||'')?'Your Anthropic account is out of credits. Top up at console.anthropic.com.':
+  'Something went wrong ('+String((e&&e.message)||'network error').slice(0,120)+').';
+}
+const SEG={type:'array',items:{type:'object',additionalProperties:false,required:['t','r','m'],properties:{t:{type:'string'},r:{type:'string'},m:{type:'string'}}}};
+const SUGG={type:'array',items:{type:'object',additionalProperties:false,required:['segs','en'],properties:{segs:SEG,en:{type:'string'}}}};
+const CHAT_SCHEMA={type:'object',additionalProperties:false,required:['heard_language','jp_share','has_correction','correction','praise','tip','reply','english','suggestions'],properties:{
+ heard_language:{type:'string'},jp_share:{type:'integer'},has_correction:{type:'boolean'},
+ correction:{type:'object',additionalProperties:false,required:['segs','note'],properties:{segs:SEG,note:{type:'string'}}},
+ praise:{type:'string'},tip:{type:'string'},reply:SEG,english:{type:'string'},suggestions:SUGG}};
+const SUM_SCHEMA={type:'object',additionalProperties:false,required:['win','focus','fluency','milestones','facts','phrases'],properties:{
+ win:{type:'string'},focus:{type:'string'},fluency:{type:'integer'},milestones:{type:'array',items:{type:'string'}},facts:{type:'array',items:{type:'string'}},
+ phrases:{type:'array',items:{type:'object',additionalProperties:false,required:['segs','en'],properties:{segs:SEG,en:{type:'string'}}}}}};
+const WRITE_SCHEMA={type:'object',additionalProperties:false,required:['recognizable','score','feedback'],properties:{recognizable:{type:'boolean'},score:{type:'integer'},feedback:{type:'string'}}};
+
+/* ================= scenes ================= */
+const SCENES=[
+ {id:'free',jp:'なんでも',en:'Anything goes',d:'A friend calls to catch up. Follows your lead.',name:'Ren (蓮)',who:'a relaxed, funny friend from Tokyo (late 20s) who video-calls the learner at night to catch up. You love movies, music and travel too, and you happily teach slang',open:'Greet them casually and ask about their day, or about the topic if one is set.'},
+ {id:'izakaya',jp:'居酒屋',en:'Izakaya night',d:'Drinks with Kenta, who you just met.',name:'Kenta (健太)',who:'a friendly 28-year-old office worker in Tokyo, chatting over beer and yakitori at a busy izakaya. You met the learner 20 minutes ago through a mutual friend',open:'Toast (乾杯) and ask something easy about them.'},
+ {id:'friend',jp:'友達の友達',en:'Friend of a friend',d:'Meeting Mio at a café.',name:'Mio (美緒)',who:'a 26-year-old designer in Osaka, curious and playful, meeting the learner at a café through a mutual friend',open:'Introduce yourself casually and ask how they know your mutual friend.'},
+ {id:'travel',jp:'旅先で',en:'On the road',d:'A chatty guesthouse owner in Kyoto.',name:'Hiro-san (浩さん)',who:'a warm, chatty guesthouse owner in Kyoto in his 50s who loves recommending local food and hidden spots',open:'Welcome them back and ask where they went today.'},
+ {id:'line',jp:'LINEで',en:'Texting on LINE',d:'Short, slangy texts with Sora.',name:'Sora (そら)',who:'a 24-year-old the learner hung out with last weekend, texting in short casual LINE messages with natural texting style (笑, w, ね〜, contractions)',open:'Text that last weekend was fun and ask when they are next free.'},
+ {id:'deep',jp:'本音トーク',en:'Deep talk',d:'Opinions, life, what makes you happy.',name:'Aya (彩)',who:'a thoughtful 31-year-old friend who likes real conversations about life, culture differences, opinions and dreams',open:'Ask an open, interesting question about life or their opinion.'}];
+const TOPICS=[['','Surprise me'],['movies','Movies & shows'],['music','Music'],['travel','Travel in Japan'],['me','About me'],['slang','Slang & small talk'],['food','Food & drinks'],['today','My day']];
+function renderScenes(){
+ const b=$('#scenes');b.textContent='';
+ for(const s of SCENES){const x=el('button','scene');x.setAttribute('aria-pressed',prefs.scene===s.id);x.append(el('span','jp',s.jp),el('span','en',s.en),el('span','d',s.d));
+  x.onclick=()=>{prefs.scene=s.id;savePrefs();renderScenes()};b.append(x)}
+ const t=$('#topics');t.textContent='';
+ for(const [v,l] of TOPICS){const c=el('button','chip',l);c.setAttribute('aria-pressed',prefs.topic===v);c.onclick=()=>{prefs.topic=v;savePrefs();renderScenes()};t.append(c)}
+}
+document.querySelectorAll('.seg[data-k]').forEach(g=>{
+ const k=g.dataset.k;const upd=()=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(prefs[k])===b.dataset.v));
+ g.querySelectorAll('button').forEach(b=>b.onclick=()=>{prefs[k]=b.dataset.v;savePrefs();upd()});upd();
+});
+
+/* ================= phrase book ================= */
+function renderPhrases(){
+ const box=$('#phr');box.textContent='';
+ if(!phrases.length){box.append(el('p','muted','Phrases you save during talks land here, ready to replay.'));return}
+ for(const p of phrases.slice(0,40)){
+  const r=el('div','phrase'),l=el('div');l.append(jpLine(p.segs||[{t:p.jp}],'sm'),el('div','small muted',p.en||''));
+  const a=el('div','acts');const sp=el('button',null,'▶');sp.setAttribute('aria-label','Play');sp.onclick=()=>say(p.jp);
+  const x=el('button',null,'✕');x.setAttribute('aria-label','Remove');x.onclick=()=>delPhrase(p.id);a.append(sp,x);r.append(l,a);box.append(r)}
+}
+function savePh(segs,en){const jp=plain(segs);if(jp)putPhrase({id:uid('p'),jp,segs,en:en||'',at:Date.now()})}
+
+/* ================= chat ================= */
+let S=null,timerId=null;
+const inner=$('#inner'),log=$('#log');
+const scrollEnd=()=>{log.scrollTop=log.scrollHeight};
+function applyReadPrefs(){
+ document.body.classList.toggle('nofuri',!prefs.furi);document.body.classList.toggle('norom',!prefs.rom);document.body.classList.toggle('showen',!!prefs.showEn);
+ $('#tFuri').setAttribute('aria-pressed',!!prefs.furi);$('#tRom').setAttribute('aria-pressed',!!prefs.rom);$('#tEn').setAttribute('aria-pressed',!!prefs.showEn);
+ $('#tVoice').setAttribute('aria-pressed',!!prefs.voice);$('#tHands').setAttribute('aria-pressed',prefs.hands==='1');
+}
+$('#tFuri').onclick=()=>{prefs.furi=!prefs.furi;savePrefs();applyReadPrefs()};
+$('#tRom').onclick=()=>{prefs.rom=!prefs.rom;savePrefs();applyReadPrefs()};
+$('#tEn').onclick=()=>{prefs.showEn=!prefs.showEn;savePrefs();applyReadPrefs()};
+$('#tVoice').onclick=()=>{prefs.voice=!prefs.voice;if(!prefs.voice&&synth)synth.cancel();savePrefs();applyReadPrefs()};
+$('#tHands').onclick=()=>{prefs.hands=prefs.hands==='1'?'0':'1';savePrefs();applyReadPrefs();if(prefs.hands==='1'&&!listening&&!busy)startListening()};
+
+function buildPrompt(userText,opening){
+ const sc=SCENES.find(s=>s.id===S.scene)||SCENES[0];
+ const topic=(TOPICS.find(t=>t[0]===S.topic)||['',''])[1];
+ const lvl={1:'EASY: short sentences, common words, N5-N4 grammar.',2:'NATURAL: everyday native-like casual speech, N4-N3, some colloquialisms and slang.',3:'DEEP: rich natural speech, N3-N2, idioms, nuance, opinions, "why" follow-ups.'}[S.level];
+ const style=S.style==='casual'?'Use casual speech (タメ口, plain form, natural particles like ね/よ/じゃん/かな) like friends do.':'Use friendly polite speech (です/ます).';
+ const hist=S.items.slice(-18).map(it=>it.me?'LEARNER: '+it.text:'YOU: '+plain(it.ai.reply)).join('\n');
+ const facts=profile.facts.slice(-25).map(f=>'- '+f).join('\n');
+ return `You are ${sc.name}, ${sc.who}. Stay in character and keep a warm, fun, real conversation going in Japanese.
+About the learner, in their words: ${profile.about||'(not given)'}
+${facts?'Things you remember about them from earlier talks:\n'+facts+'\n':''}Background: understands lots of spoken Japanese from media, knows Chinese characters, speaks Korean and English, still learning to read kana. Goal: casual, increasingly deeper conversation for travel and making Japanese friends. They want natural small talk and slang.
+Level: ${lvl}
+${style}
+${S.scene==='free'&&topic&&S.topic?'Tonight\'s topic: '+topic+'.':''}
+Rules:
+- The learner mostly SPEAKS: their messages are speech-recognition transcripts. Ignore recognition glitches (wrong kanji for homophones, missing punctuation, odd spacing). Only correct real language mistakes.
+- They often mix English or Korean into Japanese, or say a whole message in English or Korean. Understand it, and in "correction" give the natural Japanese for everything they meant, so they can say it next time. Then answer the meaning naturally in Japanese.
+- If their Japanese was natural, has_correction=false, give "praise" (2-5 words in ${prefs.explain}) and leave correction segs empty and note "". If you correct, praise is "".
+- Correction notes: short and kind, in ${prefs.explain}. Point out particles, word choice, casual vs polite, more natural or slangier ways to say it.
+- Reply in 1-3 short spoken-style sentences, react with feeling (えー！, まじで？, いいね), then usually a question or hook. Bring up their interests and remembered facts now and then. Ask about their life.
+- "tip": about every third turn, one short tip in ${prefs.explain} about a slang word or natural expression that fits the moment (e.g. それな, めっちゃ, 〜じゃん). Otherwise "".
+- Segments: split every Japanese sentence (reply, correction, suggestions) into small chunks of a word plus any attached particle. t = the text; r = hiragana reading only if t has kanji, else ""; m = romaji of t in simple style (kyou, arigatou, gakkou), "" for punctuation.
+- jp_share: integer 0-100, how much of the learner's latest message was in Japanese (0 for the opening). heard_language: main language of their message (Japanese, English, Korean, mixed, or none).
+- "english": English translation of your reply. Give 2 short "suggestions" they could say next, with English meaning.
+- Never use markdown.
+${hist?'Conversation so far:\n'+hist+'\n':''}${opening?'Start the conversation now. '+sc.open+' This is the opening: has_correction false, praise "", jp_share 0.':'LEARNER just said: '+userText}`;
+}
+
+function addMe(t){const m=el('div','msg me');m.append(el('div',null,t));inner.append(m);scrollEnd()}
+function renderAi(box,r,live){
+ if(r.has_correction&&r.correction&&Array.isArray(r.correction.segs)&&r.correction.segs.length){
+  const f=el('div','fix');f.append(el('div','lbl','Say it like this'),jpLine(r.correction.segs,'sm'));
+  if(r.correction.note)f.append(el('div',null,r.correction.note));
+  const a=el('div','acts');const p=el('button',null,'▶ Play');p.onclick=()=>say(plain(r.correction.segs));
+  const sl=el('button',null,'Slow');sl.onclick=()=>say(plain(r.correction.segs),{rate:.7});
+  const sv=el('button',null,'Save');sv.onclick=()=>{savePh(r.correction.segs,r.correction.note);sv.textContent='Saved';sv.disabled=true};
+  a.append(p,sl,sv);f.append(a);box.append(f);
+ }else if(r.praise)box.append(el('div','fix good','✓ '+r.praise));
+ const m=el('div','msg ai');m.append(jpLine(r.reply));
+ const en=el('div','en veil',r.english||'');en.onclick=()=>en.classList.toggle('veil');m.append(en);
+ const a=el('div','acts');const p=el('button',null,'▶ Play');p.onclick=()=>say(plain(r.reply));
+ const sl=el('button',null,'Slow');sl.onclick=()=>say(plain(r.reply),{rate:.7});
+ const sv=el('button',null,'Save');sv.onclick=()=>{savePh(r.reply,r.english);sv.textContent='Saved';sv.disabled=true};
+ a.append(p,sl,sv);m.append(a);box.append(m);
+ if(r.tip){const t=el('div','tip');t.append(el('b',null,'Tip  '),document.createTextNode(r.tip));box.append(t)}
+ if(live&&Array.isArray(r.suggestions)&&r.suggestions.length){
+  const sg=el('div','sugs');
+  for(const s of r.suggestions.slice(0,3)){const b=el('button','sug');b.append(jpLine(s.segs,'sm'),el('span','s',s.en||''));
+   b.onclick=()=>{say(plain(s.segs));$('#inp').value=plain(s.segs);$('#f').classList.remove('hidden')};sg.append(b)}
+  box.append(sg);
+ }
+}
+let busy=false;
+async function ask(userText,opening){
+ busy=true;$('#mic').classList.add('busy');$('#send').disabled=true;
+ inner.querySelectorAll('.sugs').forEach(x=>x.remove());
+ const ty=el('div','typing',S.name.split(' ')[0]+' is typing…');inner.append(ty);scrollEnd();
+ try{
+  const r=await askJSON(buildPrompt(userText,opening),CHAT_SCHEMA);
+  ty.remove();if(!r||!Array.isArray(r.reply))throw{message:'unexpected answer'};
+  if(!r.has_correction)r.correction=null;
+  if(!S)return;
+  S.items.push({ai:r});if(!opening&&typeof r.jp_share==='number')S.shares.push(Math.max(0,Math.min(100,r.jp_share)));
+  renderAi(inner,r,true);scrollEnd();saveTalk();
+  busy=false;$('#mic').classList.remove('busy');$('#send').disabled=false;
+  const next=()=>{if(S&&prefs.hands==='1'&&!listening)startListening()};
+  if(prefs.voice)say(plain(r.reply),{onend:next});else next();
+ }catch(e){
+  console.warn(e);ty.remove();inner.append(el('div','typing',errText(e)+' Try again.'));scrollEnd();
+  if(!opening&&userText){S.items.pop();S.turns--;$('#inp').value=userText;$('#f').classList.remove('hidden')}
+  busy=false;$('#mic').classList.remove('busy');$('#send').disabled=false;
+ }
+}
+function send(t){
+ t=String(t||'').trim();if(!t||busy||!S)return;
+ $('#inp').value='';addMe(t);S.items.push({me:true,text:t});S.turns++;saveTalk();ask(t,false);
+}
+function sessionRecord(){
+ const avg=S.shares.length?Math.round(S.shares.reduce((a,b)=>a+b,0)/S.shares.length):null;
+ return{id:S.id,date:S.date,scene:S.scene,topic:S.topic,minutes:Math.min(90,(Date.now()-S.start)/60000),turns:S.turns,jp:avg,at:Date.now()};
+}
+function saveTalk(){
+ if(!S||S.turns<1)return;
+ putSession(sessionRecord());
+ idb.put({id:S.id,date:S.date,at:S.start,scene:S.scene,topic:S.topic,name:S.name,items:S.items,summary:S.summary||null}).catch(e=>console.warn(e));
+}
+function tick(){
+ const total=S.mins*60,left=Math.max(0,total-Math.floor((Date.now()-S.start)/1000));
+ $('#timer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ if(!left&&!S.doneT){S.doneT=true;$('#timer').classList.add('done');$('#timer').textContent='✓ '+S.mins+':00';$('#doneBanner').classList.remove('hidden')}
+}
+$('#go').onclick=async()=>{
+ if(!LS.get('jt-key','')){$('#goNote').textContent='First add your Anthropic API key in the Me tab.';return}
+ if(synth){try{synth.speak(new SpeechSynthesisUtterance(' '))}catch{}} // unlock audio on iPhone
+ const sc=SCENES.find(s=>s.id===prefs.scene)||SCENES[0];
+ S={id:uid('s'),date:todayKey(),scene:sc.id,topic:sc.id==='free'?prefs.topic:'',style:prefs.style,level:prefs.level,mins:+prefs.mins||10,name:sc.name,start:Date.now(),items:[],shares:[],turns:0,doneT:false};
+ $('#pName').textContent=sc.name;$('#pScene').textContent=sc.jp+' · '+sc.en+(S.topic?' · '+(TOPICS.find(t=>t[0]===S.topic)||['',''])[1]:'');
+ applyReadPrefs();setLangBtn();
+ inner.textContent='';$('#doneBanner').classList.add('hidden');$('#timer').classList.remove('done');$('#bar').classList.remove('hidden');
+ $('#live').textContent=SR?'Tap the mic and speak':'Voice input is not supported in this browser. Use ⌨ Type.';
+ $('#chat').classList.remove('hidden');
+ clearInterval(timerId);timerId=setInterval(tick,1000);tick();
+ await ask('',true);
+};
+$('#f').onsubmit=e=>{e.preventDefault();send($('#inp').value)};
+$('#inp').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send($('#inp').value)}};
+$('#kb').onclick=()=>{const f=$('#f');f.classList.toggle('hidden');if(!f.classList.contains('hidden'))$('#inp').focus()};
+
+/* ================= mic ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const LANGS=[['ja-JP','日本語'],['en-US','EN'],['ko-KR','한국어']];
+let rec=null,listening=false,heard='';
+function setLangBtn(){$('#lang').textContent=(LANGS.find(l=>l[0]===prefs.micLang)||LANGS[0])[1]}
+$('#lang').onclick=()=>{const i=LANGS.findIndex(l=>l[0]===prefs.micLang);prefs.micLang=LANGS[(i+1)%LANGS.length][0];savePrefs();setLangBtn();
+ $('#live').textContent='Mic now listens for '+$('#lang').textContent+'. Tap the mic to speak.'};
+function startListening(){
+ if(!SR||listening||busy||!S)return;
+ if(synth)synth.cancel();
+ heard='';rec=new SR();rec.lang=prefs.micLang;rec.interimResults=true;rec.continuous=prefs.hands!=='1';
+ rec.onresult=ev=>{let all='';for(let i=0;i<ev.results.length;i++)all+=ev.results[i][0].transcript;heard=all;$('#live').textContent=all||'…'};
+ rec.onstart=()=>{listening=true;$('#mic').classList.add('on');$('#live').textContent='Listening… tap again when you\'re done'};
+ rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')$('#live').textContent='Microphone blocked. Allow it for this site in your browser settings.';else if(ev.error==='no-speech')$('#live').textContent='Didn\'t catch that. Tap the mic and try again.'};
+ rec.onend=()=>{
+  listening=false;$('#mic').classList.remove('on');
+  const t=heard.trim();heard='';
+  if(!t)return;
+  const typed=$('#inp').value.trim();const full=(typed?typed+' ':'')+t;
+  if(prefs.autoSend==='1'){$('#live').textContent='';send(full)}
+  else{$('#inp').value=full;$('#f').classList.remove('hidden');$('#live').textContent='Check it, then tap Send. Or tap the mic to add more.'}
+ };
+ try{rec.start()}catch(e){console.warn(e)}
+}
+$('#mic').onclick=()=>{if(!SR){$('#f').classList.remove('hidden');$('#inp').focus();return}if(listening){try{rec.stop()}catch{}}else startListening()};
+
+/* ================= end & summary ================= */
+$('#end').onclick=async()=>{
+ clearInterval(timerId);if(listening){try{rec.abort()}catch{}}listening=false;if(synth)synth.cancel();
+ if(!S||S.turns<2){closeChat();return}
+ saveTalk();$('#bar').classList.add('hidden');inner.querySelectorAll('.sugs').forEach(x=>x.remove());
+ const box=el('div','sum');box.append(el('h3',null,'おつかれさま! Wrapping up…'));inner.append(box);scrollEnd();
+ const hist=S.items.map(it=>it.me?'LEARNER: '+it.text:'PARTNER: '+plain(it.ai.reply)).join('\n');
+ let r=null;
+ try{r=await askJSON(`A Japanese learner just finished a short casual voice conversation (their lines are speech transcripts and may mix English or Korean). Transcript:\n${hist}\n\nAbout them: ${profile.about}\nAlready known facts: ${profile.facts.join('; ')||'none'}\n\nReturn:\n- win: one warm, specific sentence in ${prefs.explain} on what they did well\n- focus: one specific, practical tip in ${prefs.explain} for next time\n- fluency: integer 1-10 for this talk (1 = mostly not Japanese, 5 = simple but flowing casual chat, 8 = natural with small slips, 10 = native-like)\n- milestones: ids they clearly showed in this talk, chosen only from: ${MILESTONES.map(m=>m[0]+' ('+m[1]+')').join(', ')}\n- facts: up to 4 NEW short English facts the learner shared about themselves (likes, plans, life) worth remembering; [] if none\n- phrases: 3 useful natural Japanese phrases from or inspired by this talk, as segments (t, r = hiragana only for kanji chunks else "", m = simple romaji) with English meaning`,SUM_SCHEMA)}catch(e){console.warn(e)}
+ box.textContent='';
+ const mins=Math.max(1,Math.round((Date.now()-S.start)/60000));
+ const rec2=sessionRecord();
+ box.append(el('h3',null,'おつかれさま!'),el('p',null,`${mins} min · ${S.turns} replies${rec2.jp!=null?' · '+rec2.jp+'% Japanese':''} · saved to your streak.`));
+ if(r){
+  S.summary=r;
+  const fl=Math.max(1,Math.min(10,+r.fluency||0))||null;
+  const ms=(r.milestones||[]).filter(id=>MILESTONES.some(m=>m[0]===id));
+  putSession({...rec2,fluency:fl,ms});
+  const got=LS.get('jt-ms',{});const fresh=ms.filter(id=>!got[id]);for(const id of ms)if(!got[id])got[id]=todayKey();LS.set('jt-ms',got);
+  if(Array.isArray(r.facts)&&r.facts.length){profile.facts=[...profile.facts,...r.facts.filter(f=>f&&!profile.facts.includes(f))].slice(-40);saveProfile()}
+  if(fl)box.append(el('p',null,'Fluency tonight: '+fl+'/10'));
+  if(fresh.length)box.append(el('h3',null,'New milestone'+(fresh.length>1?'s':'')),el('p',null,fresh.map(id=>'✓ '+MILESTONES.find(m=>m[0]===id)[1]).join('  ')));
+  if(r.win)box.append(el('h3',null,'Nice'),el('p',null,r.win));
+  if(r.focus)box.append(el('h3',null,'Next time'),el('p',null,r.focus));
+  if(Array.isArray(r.phrases)&&r.phrases.length){
+   box.append(el('h3',null,'Phrases to keep (added to your phrase book)'));
+   for(const p of r.phrases.slice(0,4)){const d=el('div','phrase');const l=el('div');l.append(jpLine(p.segs,'sm'),el('div','small muted',p.en||''));d.append(l);
+    const b=el('button',null,'▶');b.onclick=()=>say(plain(p.segs));d.append(b);box.append(d);savePh(p.segs,p.en)}
+  }
+  if(r.facts&&r.facts.length)box.append(el('p','small muted','Remembered about you: '+r.facts.join(' · ')));
+ }else{putSession(rec2);box.append(el('p','muted','(Could not get the summary this time, but your talk is saved.)'))}
+ saveTalk();
+ const h=el('button','pri','Done');h.style.marginTop='14px';h.onclick=closeChat;box.append(h);scrollEnd();
+};
+function closeChat(){clearInterval(timerId);S=null;$('#chat').classList.add('hidden');renderHome();if(cur==='prog')renderProg();if(cur==='hist')renderHist()}
+addEventListener('pagehide',()=>{if(S)saveTalk()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)saveTalk()});
+
+/* ================= history ================= */
+async function renderHist(){
+ const box=$('#hl');box.textContent='';
+ let talks=[];try{talks=await idb.all()}catch(e){console.warn(e)}
+ const byId=new Map(talks.map(t=>[t.id,t]));
+ const list=[...sessions].sort((a,b)=>(b.at||0)-(a.at||0));
+ if(!list.length){box.append(el('p','muted','No talks yet. Your first one will show up here.'));return}
+ for(const s of list){
+  const t=byId.get(s.id);const sc=SCENES.find(x=>x.id===s.scene);
+  const b=el('button','hi');
+  const d=new Date((s.at||Date.parse(s.date+'T12:00')));
+  b.append(el('b',null,d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+(sc?sc.en:'Talk')),
+   el('span','small muted',Math.max(1,Math.round(s.minutes||0))+' min · '+(s.turns||0)+' replies'+(s.jp!=null?' · '+s.jp+'% Japanese':'')+(s.fluency?' · fluency '+s.fluency+'/10':'')));
+  const first=t&&t.items&&t.items.find(i=>i.me);if(first)b.append(el('span','small',first.text.slice(0,80)));
+  if(!t)b.append(el('span','small muted','No transcript (from before history was added)'));
+  b.onclick=()=>t&&openTalk(t,s);box.append(b);
+ }
+}
+function talkAsText(t){
+ const sc=SCENES.find(x=>x.id===t.scene);
+ const lines=[`今夜の会話 · ${t.date} · ${sc?sc.en:''}`,''];
+ for(const it of t.items){
+  if(it.me)lines.push('Me: '+it.text);
+  else{const r=it.ai;if(r.correction&&r.correction.segs&&r.correction.segs.length)lines.push('  ✎ Better: '+plain(r.correction.segs)+' ('+romajiOf(r.correction.segs)+')'+(r.correction.note?' – '+r.correction.note:''));
+   lines.push((t.name||'Partner')+': '+plain(r.reply),'   '+romajiOf(r.reply),'   '+(r.english||''));if(r.tip)lines.push('  Tip: '+r.tip)}
+  lines.push('')}
+ if(t.summary){lines.push('Nice: '+t.summary.win,'Next time: '+t.summary.focus)}
+ return lines.join('\n');
+}
+function openTalk(t,s){
+ const v=el('div','view');const top=el('div','top');const back=el('button','ghost','← Back');back.onclick=()=>v.remove();
+ const who=el('div','who');const sc=SCENES.find(x=>x.id===t.scene);who.append(el('b',null,(sc?sc.en:'Talk')+' · '+t.date),el('div','small muted',t.name||''));
+ const cp=el('button','ghost','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(talkAsText(t));cp.textContent='Copied'}catch{cp.textContent='Copy failed'}};
+ const dl=el('button','ghost','Save .txt');dl.onclick=()=>download(talkAsText(t),'talk-'+t.date+'.txt','text/plain');
+ const del=el('button','ghost','Delete');del.onclick=async()=>{if(del.dataset.c){await idb.del(t.id).catch(()=>{});sessions=sessions.filter(x=>x.id!==t.id);LS.set('jt-sessions',sessions);v.remove();renderHist();renderHome()}else{del.dataset.c=1;del.textContent='Tap again to delete'}};
+ top.append(back,who,cp,dl,del);
+ const lg=el('div');lg.id='';lg.style.cssText='flex:1;overflow-y:auto;padding:14px 12px 30px';const inn=el('div','inner');lg.append(inn);
+ for(const it of t.items){if(it.me){const m=el('div','msg me');m.append(el('div',null,it.text));inn.append(m)}else renderAi(inn,it.ai,false)}
+ if(t.summary){const b=el('div','sum');b.append(el('h3',null,'Summary'));if(t.summary.fluency)b.append(el('p',null,'Fluency: '+t.summary.fluency+'/10'));b.append(el('p',null,t.summary.win||''),el('p',null,'Next time: '+(t.summary.focus||'')));inn.append(b)}
+ v.append(top,lg);document.body.append(v);
+}
+function download(text,name,type){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ================= progress ================= */
+function renderProg(){
+ const {days,streak,best}=streakInfo();
+ const mins=Math.round(sessions.reduce((a,s)=>a+(s.minutes||0),0));
+ const known=Object.values(kstat).filter(isKnown).length;
+ const got=LS.get('jt-ms',{});
+ $('#pSub').textContent=sessions.length?`${sessions.length} talks since ${[...days].sort()[0]}.`:'Your numbers fill in as you talk.';
+ const k=$('#kpis');k.textContent='';
+ for(const [v,l] of [[streak,'night streak'],[best,'best streak'],[mins,'minutes talked'],[sessions.reduce((a,s)=>a+(s.turns||0),0),'things you said'],[phrases.length,'phrases saved'],[known+'/92','kana known'],[Object.keys(got).length+'/'+MILESTONES.length,'milestones']]){
+  const d=el('div','kpi');d.append(el('b',null,String(v)),el('span',null,l));k.append(d)}
+ // week goal (Mon-Sun)
+ const now=new Date();const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+ let wk=0;for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);if(days.has(todayKey(x)))wk++}
+ const goal=+prefs.goal||5;$('#goalTxt').textContent=`${wk} of ${goal} nights${wk>=goal?' · goal reached!':''}`;$('#goalBar').style.width=Math.min(100,wk/goal*100)+'%';
+ // calendar
+ const y=now.getFullYear(),mo=now.getMonth();$('#calHead').textContent=now.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const minsBy={};for(const s of sessions)minsBy[s.date]=(minsBy[s.date]||0)+(s.minutes||0);
+ const cal=$('#cal');cal.textContent='';for(const d of ['M','T','W','T','F','S','S'])cal.append(el('div','h',d));
+ const first=new Date(y,mo,1),pad=(first.getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
+ for(let i=0;i<pad;i++)cal.append(el('div','h'));
+ for(let d=1;d<=n;d++){const key=todayKey(new Date(y,mo,d)),m=minsBy[key]||0;const c=el('div',(m?(m>=10?'l3':m>=5?'l2':'l1'):'')+(key===todayKey()?' td':''),String(d));c.title=m?Math.round(m)+' min':'';cal.append(c)}
+ // bars
+ const last=[...sessions].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-14);
+ const bars=(id,vals,max)=>{const b=$(id);b.textContent='';if(!vals.some(v=>v!=null)){b.append(el('span','small muted','Talk a few times to see a trend.'));return}
+  for(const v of vals){const d=el('div');d.style.height=(v==null?0:Math.max(3,v/max*100))+'%';d.title=v==null?'':String(v);b.append(d)}};
+ bars('#barJp',last.map(s=>s.jp),100);bars('#barFl',last.map(s=>s.fluency||null),10);
+ // milestones
+ const ms=$('#ms');ms.textContent='';for(const [id,l] of MILESTONES){const d=el('div',got[id]?'on':'');d.append(el('i',null,got[id]?'✓':''),el('span',null,l+(got[id]?'  ·  '+got[id]:'')));ms.append(d)}
+ // kana
+ for(const [id,sc] of [['#kgH','h'],['#kgK','k']]){const g=$(id);g.textContent='';for(const c of BASE.map(x=>sc==='k'?toKata(x):x)){const s=kstat[c];g.append(el('span',isKnown(s)?'k3':s&&s.ok?'k1':'',c))}}
+}
+
+/* ================= kana data ================= */
+const KVG=JSON.parse(document.getElementById('kvg').textContent);
+const ROWS=[['a',['あ','い','う','え','お']],['ka',['か','き','く','け','こ']],['sa',['さ','し','す','せ','そ']],['ta',['た','ち','つ','て','と']],['na',['な','に','ぬ','ね','の']],['ha',['は','ひ','ふ','へ','ほ']],['ma',['ま','み','む','め','も']],['ya',['や','','ゆ','','よ']],['ra',['ら','り','る','れ','ろ']],['wa',['わ','','','','を']],['n',['ん','','','','']]];
+const DAK=[['が','ぎ','ぐ','げ','ご'],['ざ','じ','ず','ぜ','ぞ'],['だ','ぢ','づ','で','ど'],['ば','び','ぶ','べ','ぼ'],['ぱ','ぴ','ぷ','ぺ','ぽ']];
+const YOU=['き','し','ち','に','ひ','み','り','ぎ','じ','び','ぴ'];
+const BASE=ROWS.flatMap(r=>r[1]).filter(Boolean);
+const R0='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n ga gi gu ge go za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po'.split(' ');
+const ROM={};[...BASE,...DAK.flat()].forEach((c,i)=>ROM[c]=R0[i]);
+const toKata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const toHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+function rom(c){
+ const h=toHira(c);if(ROM[h])return ROM[h];
+ if(h.length===2&&/[ゃゅょ]/.test(h[1])){const b=ROM[h[0]].slice(0,-1);const v={'ゃ':'a','ゅ':'u','ょ':'o'}[h[1]];return /^(sh|ch|j)$/.test(b)?b+v:b+'y'+v}
+ const X={'ー':'(long vowel)','ッ':'(pause)','ファ':'fa','フィ':'fi','フェ':'fe','フォ':'fo','ティ':'ti','ディ':'di','ウィ':'wi','ウェ':'we','シェ':'she','ジェ':'je','チェ':'che','ヴ':'vu'};return X[c]||'';
+}
+const KEXTRA=['ー','ッ','ファ','フィ','フェ','フォ','ティ','ディ','ウィ','ウェ','シェ','ジェ','チェ','ヴ'];
+const isKnown=s=>!!s&&s.ok>=3&&s.ok>=2*(s.miss||0);
+const SIGNS=[
+ ['Station & transport',[['出口','でぐち','deguchi','Exit'],['入口','いりぐち','iriguchi','Entrance'],['駅','えき','eki','Station'],['きっぷ','きっぷ','kippu','Ticket'],['改札','かいさつ','kaisatsu','Ticket gates'],['のりば','のりば','noriba','Boarding area / platform'],['乗り換え','のりかえ','norikae','Transfer'],['ホーム','ほーむ','hoomu','Platform'],['地下鉄','ちかてつ','chikatetsu','Subway'],['タクシー','たくしー','takushii','Taxi'],['バス','ばす','basu','Bus'],['コインロッカー','こいんろっかー','koin rokkaa','Coin lockers']]],
+ ['Food & drink',[['ラーメン','らーめん','raamen','Ramen'],['すし','すし','sushi','Sushi'],['やきとり','やきとり','yakitori','Grilled chicken skewers'],['ビール','びーる','biiru','Beer'],['なまビール','なまびーる','nama biiru','Draft beer'],['コーヒー','こーひー','koohii','Coffee'],['メニュー','めにゅー','menyuu','Menu'],['おすすめ','おすすめ','osusume','Recommended'],['定食','ていしょく','teishoku','Set meal'],['からい','からい','karai','Spicy'],['おかわり','おかわり','okawari','Refill / seconds'],['テイクアウト','ていくあうと','teikuauto','Takeout'],['いらっしゃいませ','いらっしゃいませ','irasshaimase','Welcome! (staff greeting)'],['ごちそうさま','ごちそうさま','gochisousama','Thanks for the meal']]],
+ ['Shopping',[['コンビニ','こんびに','konbini','Convenience store'],['レジ','れじ','reji','Cashier'],['セール','せーる','seeru','Sale'],['割引','わりびき','waribiki','Discount'],['税込','ぜいこみ','zeikomi','Tax included'],['免税','めんぜい','menzei','Tax-free'],['ふくろ','ふくろ','fukuro','Bag'],['ポイントカード','ぽいんとかーど','pointo kaado','Point card']]],
+ ['Hotel & onsen',[['ホテル','ほてる','hoteru','Hotel'],['フロント','ふろんと','furonto','Front desk'],['チェックイン','ちぇっくいん','chekku in','Check-in'],['チェックアウト','ちぇっくあうと','chekku auto','Check-out'],['エレベーター','えれべーたー','erebeetaa','Elevator'],['予約','よやく','yoyaku','Reservation'],['ゆ','ゆ','yu','Hot water (onsen curtain)'],['おとこ','おとこ','otoko','Men'],['おんな','おんな','onna','Women'],['トイレ','といれ','toire','Toilet'],['お手洗い','おてあらい','otearai','Restroom']]],
+ ['Street signs',[['とまれ','とまれ','tomare','Stop'],['あぶない','あぶない','abunai','Danger'],['おす','おす','osu','Push'],['ひく','ひく','hiku','Pull'],['営業中','えいぎょうちゅう','eigyouchuu','Open for business'],['準備中','じゅんびちゅう','junbichuu','Preparing (closed)'],['禁煙','きんえん','kin\'en','No smoking'],['非常口','ひじょうぐち','hijouguchi','Emergency exit'],['空き','あき','aki','Vacant'],['満室','まんしつ','manshitsu','Full (no rooms)']]]];
+
+/* ================= kana UI ================= */
+function setScript(v){prefs.script=v;savePrefs();document.querySelectorAll('#script button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));renderKana()}
+document.querySelectorAll('#script button').forEach(b=>b.onclick=()=>setScript(b.dataset.v));
+document.querySelectorAll('#kmode button').forEach(b=>b.onclick=()=>{prefs.kmode=b.dataset.v;savePrefs();renderKana()});
+const K=c=>prefs.script==='k'?toKata(c):c;
+function bumpK(c,ok){const s=kstat[c]||(kstat[c]={ok:0,miss:0,w:0});if(ok)s.ok++;else s.miss++;s.last=Date.now();LS.set('jt-kana',kstat)}
+function kcell(c){if(!c)return el('div','kc e');const s=kstat[c];const b=el('button','kc'+(isKnown(s)?' k3':s&&s.ok?' k1':''));b.append(el('b',null,c),el('span',null,rom(c)));b.onclick=()=>openKana(c);return b}
+function renderKana(){
+ document.querySelectorAll('#kmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===prefs.kmode));
+ document.querySelectorAll('#script button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===prefs.script));
+ const box=$('#kbody');box.textContent='';stopAnim();
+ ({chart:kChart,quiz:kQuiz,write:kWrite,signs:kSigns})[prefs.kmode](box);
+}
+function kChart(box){
+ box.append(el('p','small muted','Tap any character to hear it, see words that use it, and practise writing it.'));
+ const t=el('div','kt');for(const [,r] of ROWS)for(const c of r)t.append(kcell(c&&K(c)));box.append(t);
+ box.append(el('h3','sub','With ゛ and ゜ (voiced sounds)'));const d=el('div','kt');for(const r of DAK)for(const c of r)d.append(kcell(K(c)));box.append(d);
+ box.append(el('h3','sub','Combinations'));const y=el('div','kt c3');for(const c of YOU)for(const s of ['ゃ','ゅ','ょ'])y.append(kcell(K(c+s)));box.append(y);
+ if(prefs.script==='k'){box.append(el('h3','sub','Katakana extras for foreign words'));const x=el('div','kt');for(const c of KEXTRA)x.append(kcell(c));box.append(x)}
+}
+function openKana(c){
+ const sh=$('#sheet');sh.textContent='';
+ sh.append(el('div','bigk',c),el('p',null,''));sh.lastChild.style.textAlign='center';sh.lastChild.append(el('b',null,rom(c)));
+ const a=el('div','row');a.style.justifyContent='center';
+ const p=el('button','pri','▶ Hear it');p.onclick=()=>say(c,{rate:.8});a.append(p);
+ if(KVG[c]){const w=el('button',null,'✎ Write it');w.onclick=()=>{closeSheet();prefs.kmode='write';writeChar=c;savePrefs();renderKana()};a.append(w)}
+ const x=el('button','ghost','Close');x.onclick=closeSheet;a.append(x);sh.append(a);
+ const h=toHira(c),words=SIGNS.flatMap(g=>g[1]).filter(w=>w[1].includes(h)||toHira(w[0]).includes(h)).slice(0,6);
+ if(words.length){sh.append(el('h3','sub','You\'ll see it in'));const l=el('div','signs');for(const w of words)l.append(signRow(w));sh.append(l)}
+ sh.classList.remove('hidden');$('#sheetBg').classList.remove('hidden');say(c,{rate:.8});
+}
+function closeSheet(){$('#sheet').classList.add('hidden');$('#sheetBg').classList.add('hidden')}
+$('#sheetBg').onclick=closeSheet;
+
+/* quiz */
+let Q=null;
+function kQuiz(box){
+ const pick=el('div');pick.append(el('span','lab','Rows to practise'));const ch=el('div','chips');
+ const opts=[...ROWS.map(r=>[r[0],K(r[1][0])+' '+r[0]]),['dak',K('が')+' voiced'],['you',K('きゃ')+' combos']];
+ for(const [v,l] of opts){const b=el('button','chip',l);b.setAttribute('aria-pressed',prefs.rows.includes(v));b.onclick=()=>{prefs.rows=prefs.rows.includes(v)?prefs.rows.filter(x=>x!==v):[...prefs.rows,v];if(!prefs.rows.length)prefs.rows=['a'];savePrefs();renderKana()};ch.append(b)}
+ pick.append(ch);box.append(pick);
+ const kinds=el('div','row');kinds.style.marginTop='12px';
+ const b1=el('button','pri','Read it: kana → sound');b1.onclick=()=>startQuiz('read');
+ const b2=el('button',null,'Hear it: sound → kana');b2.onclick=()=>startQuiz('listen');kinds.append(b1,b2);box.append(kinds);
+ const area=el('div');area.id='qarea';box.append(area);
+}
+function quizPool(){
+ let pool=[];for(const [id,r] of ROWS)if(prefs.rows.includes(id))pool.push(...r.filter(Boolean));
+ if(prefs.rows.includes('dak'))pool.push(...DAK.flat());if(prefs.rows.includes('you'))for(const c of YOU)for(const s of ['ゃ','ゅ','ょ'])pool.push(c+s);
+ return [...new Set(pool)].map(K);
+}
+function startQuiz(kind){
+ const pool=quizPool();if(pool.length<4){$('#qarea').textContent='Pick a couple more rows first (at least 4 characters).';return}
+ const wt=c=>{const s=kstat[c]||{ok:0,miss:0};return 1+2*(s.miss||0)-Math.min(s.ok,5)*.15};
+ const qs=[];for(let i=0;i<10;i++){let tot=pool.reduce((a,c)=>a+Math.max(.2,wt(c)),0),r=Math.random()*tot,c=pool[0];for(const x of pool){r-=Math.max(.2,wt(x));if(r<=0){c=x;break}}if(qs.at(-1)===c){i--;continue}qs.push(c)}
+ Q={kind,qs,i:0,right:0,pool};showQ();
+}
+function showQ(){
+ const a=$('#qarea');if(!a)return;a.textContent='';
+ if(Q.i>=Q.qs.length){const d=el('div','qbox');d.append(el('div','qk',Q.right+'/'+Q.qs.length),el('p',null,Q.right>=9?'すごい! Excellent.':Q.right>=6?'いいね! Getting there.':'Keep going, it sticks fast.'));
+  const again=el('button','pri','Again');again.onclick=()=>startQuiz(Q.kind);d.append(again);a.append(d);return}
+ const c=Q.qs[Q.i];const opts=[c];while(opts.length<4){const x=Q.pool[Math.floor(Math.random()*Q.pool.length)];if(!opts.includes(x)&&rom(x)!==rom(c))opts.push(x)}
+ opts.sort(()=>Math.random()-.5);
+ const d=el('div','qbox');d.append(el('div','small muted',(Q.i+1)+' / '+Q.qs.length));
+ if(Q.kind==='read')d.append(el('div','qk',c));else{const p=el('button','pri big','▶ Play sound');p.onclick=()=>say(c,{rate:.8});d.append(p);setTimeout(()=>say(c,{rate:.8}),200)}
+ const g=el('div','qopts');
+ for(const o of opts){const b=el('button',null,Q.kind==='read'?rom(o):o);b.onclick=()=>{
+  if(g.dataset.done)return;g.dataset.done=1;const ok=o===c;bumpK(c,ok);if(ok)Q.right++;
+  b.classList.add(ok?'ok':'no');if(!ok)[...g.children].find(x=>x.textContent===(Q.kind==='read'?rom(c):c)).classList.add('ok');
+  say(c,{rate:.85});setTimeout(()=>{Q.i++;showQ()},ok?700:1500)};g.append(b)}
+ d.append(g);a.append(d);
+}
+
+/* writing */
+let writeChar=null,strokes=[],animT=[];
+function stopAnim(){animT.forEach(clearTimeout);animT=[]}
+function kWrite(box){
+ const chars=BASE.map(K);if(!writeChar||!chars.includes(writeChar))writeChar=chars[0];
+ const pk=el('div','pick');for(const c of chars){const b=el('button',null,c);b.setAttribute('aria-pressed',c===writeChar);b.onclick=()=>{writeChar=c;renderKana()};pk.append(b)}box.append(pk);
+ setTimeout(()=>{const on=pk.querySelector('[aria-pressed=true]');on&&on.scrollIntoView({inline:'center',block:'nearest'})},0);
+ const info=el('p',null,'');info.style.textAlign='center';info.append(el('b',null,writeChar+'  '+rom(writeChar)),document.createTextNode(' · '+(KVG[writeChar]||[]).length+' strokes'));box.append(info);
+ const pad=el('div','pad');const NS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 109 109');
+ svg.innerHTML='<g class="grid"><line x1="54.5" y1="0" x2="54.5" y2="109"/><line x1="0" y1="54.5" x2="109" y2="54.5"/></g>';
+ const gh=document.createElementNS(NS,'g');gh.setAttribute('class','ghost');const an=document.createElementNS(NS,'g');an.setAttribute('class','anim');
+ for(const d of KVG[writeChar]||[]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);gh.append(p)}
+ svg.append(gh,an);const cv=el('canvas');pad.append(svg,cv);box.append(pad);
+ if(prefs.noguide)pad.classList.add('noguide');
+ strokes=[];setupCanvas(cv);
+ const row=el('div','row');row.style.justifyContent='center';
+ const sb=el('button',null,'▶ Stroke order');sb.onclick=()=>animate(an);
+ const gb=el('button',null,prefs.noguide?'Show guide':'Hide guide');gb.onclick=()=>{prefs.noguide=!prefs.noguide;savePrefs();pad.classList.toggle('noguide',!!prefs.noguide);gb.textContent=prefs.noguide?'Show guide':'Hide guide'};
+ const cl=el('button',null,'Clear');cl.onclick=()=>{strokes=[];redraw(cv);$('#wfb').textContent=''};
+ const ck=el('button','pri','Check my writing');ck.onclick=()=>checkWriting(ck);
+ const hr=el('button',null,'▶ Sound');hr.onclick=()=>say(writeChar,{rate:.8});
+ row.append(sb,gb,cl,hr,ck);box.append(row);
+ const fb=el('div','fb');fb.id='wfb';box.append(fb);
+ box.append(el('p','small muted','Watch the stroke order, trace it over the guide, then hide the guide and write it from memory. "Check" asks Claude to look at your writing (uses your API key).'));
+ setTimeout(()=>animate(an),300);
+}
+function animate(g){
+ stopAnim();g.innerHTML='';const NS='http://www.w3.org/2000/svg';let t=0;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ for(const d of KVG[writeChar]||[]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);g.append(p);const L=p.getTotalLength();
+  p.style.strokeDasharray=L;p.style.strokeDashoffset=reduce?0:L;
+  if(!reduce)animT.push(setTimeout(()=>{p.style.transition='stroke-dashoffset .7s ease';p.style.strokeDashoffset=0},t));t+=850}
+ animT.push(setTimeout(()=>{g.style.transition='opacity .6s';g.style.opacity=0;animT.push(setTimeout(()=>{g.innerHTML='';g.style.opacity=1;g.style.transition=''},700))},t+900));
+}
+function setupCanvas(cv){
+ const fit=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;redraw(cv)};
+ const ro=new ResizeObserver(fit);ro.observe(cv);
+ let cur=null;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cur=[pt(e)];strokes.push(cur);redraw(cv)};
+ cv.onpointermove=e=>{if(!cur)return;cur.push(pt(e));redraw(cv)};
+ cv.onpointerup=cv.onpointercancel=()=>{cur=null};
+}
+function drawStrokes(ctx,W,H,color){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.lineWidth=W*.045;
+ for(const s of strokes){ctx.beginPath();s.forEach(([x,y],i)=>i?ctx.lineTo(x*W,y*H):ctx.moveTo(x*W,y*H));if(s.length===1)ctx.lineTo(s[0][0]*W+.1,s[0][1]*H);ctx.stroke()}}
+function redraw(cv){const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);drawStrokes(ctx,cv.width,cv.height,'#1b1330')}
+async function checkWriting(btn){
+ const fb=$('#wfb');if(!strokes.length){fb.textContent='Write the character first.';return}
+ const want=(KVG[writeChar]||[]).length,got=strokes.length;
+ const local=got===want?`✓ ${got} strokes, right count.`:`You used ${got} stroke${got>1?'s':''}; ${writeChar} has ${want}. Watch the stroke order again.`;
+ fb.textContent=local+' Asking Claude…';btn.disabled=true;
+ try{
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);drawStrokes(x,256,256,'#000');
+  const data=c.toDataURL('image/png').split(',')[1];
+  const r=await askJSON([{type:'image',source:{type:'base64',media_type:'image/png',data}},{type:'text',text:`This is a beginner's handwriting attempt at the Japanese ${prefs.script==='k'?'katakana':'hiragana'} character 「${writeChar}」 (${rom(writeChar)}), drawn with a finger on a phone. Correct stroke count is ${want}; they used ${got}. Is it recognizable as 「${writeChar}」 (not confusable with similar kana)? score: integer 1-5 (5 = clean and well-proportioned). feedback: 1-2 short, encouraging, specific sentences in ${prefs.explain} on shape, proportions, stroke endings (とめ/はね/はらい) or what it could be confused with.`}],WRITE_SCHEMA,800);
+  const sc=Math.max(1,Math.min(5,+r.score||1));
+  fb.textContent=local+'  '+'★'.repeat(sc)+'☆'.repeat(5-sc)+'  '+(r.feedback||'');
+  const s=kstat[writeChar]||(kstat[writeChar]={ok:0,miss:0,w:0});s.w=Math.max(s.w||0,sc);if(r.recognizable&&sc>=4)s.ok++;LS.set('jt-kana',kstat);
+ }catch(e){console.warn(e);fb.textContent=local+' '+errText(e)}
+ btn.disabled=false;
+}
+
+/* signs */
+function signRow(w){
+ const [word,kana,m,en]=w;const b=el('button','sign');const l=el('div');
+ const top=el('div','k');if(hasKanji(word)){const r=el('ruby');r.append(word);const rt=el('rt',null,kana);r.append(rt);top.append(r)}else top.textContent=word;
+ l.append(top,el('div','m',m),el('div','e',en));b.append(l,el('span',null,'▶'));b.onclick=()=>say(kana);return b;
+}
+function kSigns(box){
+ const t=el('button','chip',document.body.classList.contains('hiderom')?'Show romaji':'Hide romaji (test yourself)');
+ t.onclick=()=>{document.body.classList.toggle('hiderom');renderKana()};box.append(t);
+ box.append(el('p','small muted','What you\'ll actually see around Japan. Kanji ones show the reading on top. Tap to hear.'));
+ for(const [g,list] of SIGNS){box.append(el('h3','sub',g));const l=el('div','signs');for(const w of list)l.append(signRow(w));box.append(l)}
+}
+
+/* ================= me tab ================= */
+$('#about').value=profile.about;$('#about').onchange=()=>{profile.about=$('#about').value.trim();saveProfile()};
+function renderFacts(){const b=$('#facts');b.textContent='';if(!profile.facts.length){b.append(el('p','small muted','Nothing yet. After each talk, your partner remembers new things you share.'));return}
+ profile.facts.forEach((f,i)=>{const r=el('div','phrase');r.append(el('div',null,f));const x=el('button',null,'✕');x.setAttribute('aria-label','Forget');x.onclick=()=>{profile.facts.splice(i,1);saveProfile();renderFacts()};r.append(x);b.append(r)})}
+$('#key').value=LS.get('jt-key','');$('#key').onchange=()=>{LS.set('jt-key',$('#key').value.trim());client=null};
+$('#model').value=prefs.model;$('#model').onchange=()=>{prefs.model=$('#model').value;savePrefs()};
+$('#explain').value=prefs.explain;$('#explain').onchange=()=>{prefs.explain=$('#explain').value;savePrefs()};
+$('#voiceSel').onchange=()=>{prefs.voiceName=$('#voiceSel').value;savePrefs();say('こんばんは')};
+$('#goalIn').value=prefs.goal;$('#goalIn').onchange=()=>{prefs.goal=$('#goalIn').value;savePrefs()};
+$('#exp').onclick=async()=>{let talks=[];try{talks=await idb.all()}catch{}
+ download(JSON.stringify({app:'tonights-talk',v:2,sessions,phrases,kstat,profile,ms:LS.get('jt-ms',{}),talks}),'tonights-talk-backup-'+todayKey()+'.json','application/json');$('#dataMsg').textContent='Backup saved to your downloads.'};
+$('#imp').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d.sessions))throw 0;
+  const ids=new Set(sessions.map(x=>x.id));for(const x of d.sessions)if(x&&x.id&&x.date&&!ids.has(x.id))sessions.push(x);
+  const jps=new Set(phrases.map(x=>x.jp));for(const x of d.phrases||[])if(x&&x.jp&&!jps.has(x.jp))phrases.push(x);
+  if(d.kstat)for(const [c,s] of Object.entries(d.kstat)){const o=kstat[c];if(!o||(s.ok||0)>(o.ok||0))kstat[c]=s}
+  if(d.profile){if(d.profile.about&&!profile.about)profile.about=d.profile.about;profile.facts=[...new Set([...profile.facts,...(d.profile.facts||[])])].slice(-40)}
+  if(d.ms)LS.set('jt-ms',{...d.ms,...LS.get('jt-ms',{})});
+  for(const t of d.talks||[])if(t&&t.id)await idb.put(t).catch(()=>{});
+  LS.set('jt-sessions',sessions);LS.set('jt-phrases',phrases);LS.set('jt-kana',kstat);saveProfile();
+  $('#about').value=profile.about;renderFacts();renderHome();$('#dataMsg').textContent='Backup restored.'}
+ catch{$('#dataMsg').textContent='That file does not look like a Tonight\'s talk backup.'}
+ e.target.value='';
+};
+
+/* ================= tabs ================= */
+let cur='talk';
+function show(t){
+ cur=t;for(const x of ['talk','kana','prog','hist','me'])$('#tab-'+x).classList.toggle('hidden',x!==t);
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t?'page':'false'));
+ if(t==='talk')renderHome();if(t==='kana')renderKana();if(t==='prog')renderProg();if(t==='hist')renderHist();if(t==='me')renderFacts();
+ window.scrollTo(0,0);if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+renderScenes();applyReadPrefs();
+show(['talk','kana','prog','hist','me'].includes(location.hash.slice(1))?location.hash.slice(1):'talk');
+}
+</script>
+</body>
+</html>
