@@ -957,7 +957,7 @@ function kSigns(box){
 $('#about').value=profile.about;$('#about').onchange=()=>{profile.about=$('#about').value.trim();saveProfile()};
 function renderFacts(){const b=$('#facts');b.textContent='';if(!profile.facts.length){b.append(el('p','small muted','Nothing yet. After each talk, your partner remembers new things you share.'));return}
  profile.facts.forEach((f,i)=>{const r=el('div','phrase');r.append(el('div',null,f));const x=el('button',null,'✕');x.setAttribute('aria-label','Forget');x.onclick=()=>{profile.facts.splice(i,1);saveProfile();renderFacts()};r.append(x);b.append(r)})}
-$('#key').value=LS.get('jt-key','');$('#key').onchange=()=>{LS.set('jt-key',$('#key').value.trim());client=null};
+$('#key').value=LS.get('jt-key','');$('#key').oninput=$('#key').onchange=()=>{LS.set('jt-key',$('#key').value.trim());client=null};
 $('#model').value=prefs.model;$('#model').onchange=()=>{prefs.model=$('#model').value;savePrefs()};
 $('#explain').value=prefs.explain;$('#explain').onchange=()=>{prefs.explain=$('#explain').value;savePrefs()};
 $('#voiceSel').onchange=()=>{prefs.voiceName=$('#voiceSel').value;savePrefs();say('こんばんは')};
