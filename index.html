@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="今夜の会話">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Tonight's talk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +42,7 @@ nav.bot button b{font:700 19px "Zen Maru Gothic",sans-serif;line-height:1}
 nav.bot button[aria-current=page]{color:var(--lan2)}
 
 /* talk home */
-header.hero{background:radial-gradient(ellipse at 85% 0%,#4a2a5e 0%,transparent 60%),var(--bg);padding:calc(18px + env(safe-area-inset-top)) 0 4px}
+header.hero{background:var(--bg);padding:calc(18px + env(safe-area-inset-top)) 0 4px}
 .herogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:center}
 .hero h1{font-size:clamp(28px,7vw,46px);font-weight:900}
 .hero h1 small{display:block;font-size:.4em;font-weight:500;color:var(--lan2);margin-top:8px}
@@ -224,7 +224,7 @@ body.hiderom .word .m{filter:blur(5px)}
 html,body{overscroll-behavior-y:none}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5;pointer-events:none}
 button,.chip,.kc,nav.bot button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-main.tab>.wrap{padding-top:calc(max(env(safe-area-inset-top),20px) + 14px)!important}
+main.tab:not(#tab-talk)>.wrap{padding-top:calc(max(env(safe-area-inset-top),20px) + 14px)!important}
 header.hero{padding-top:calc(max(env(safe-area-inset-top),20px) + 10px)}
 nav.bot button{min-height:58px;font-size:11px}
 nav.bot button b{font-size:21px}
@@ -274,6 +274,9 @@ main.tab>.wrap>h1{font-size:28px!important;margin-bottom:12px}
 details.card summary{cursor:pointer;list-style:none}
 details.card summary::-webkit-details-marker{display:none}
 details.card[open] summary{margin-bottom:6px}
+.factchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;gap:2px;background:var(--bg2);border-radius:999px;padding:4px 4px 4px 12px;font-size:14px}
+.fchip button{min-height:30px!important;min-width:30px;padding:0!important;background:transparent;color:var(--mute);font-size:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -305,7 +308,7 @@ details.card[open] summary{margin-bottom:6px}
  </div>
 </header>
 <div class="wrap">
- <section style="padding-top:10px">
+ <section style="padding-top:12px">
   <div class="card" id="tonight">
    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div id="tnLabel"></div><button class="ghost" id="tnEdit" aria-expanded="false">변경</button></div>
    <div id="tnMore" class="hidden" style="margin-top:12px">
@@ -425,7 +428,7 @@ details.card[open] summary{margin-bottom:6px}
   <div class="row" style="margin-top:10px"><button class="ghost" id="resetBtn" style="border-color:#7a2a35;color:#ff9a8a">내 데이터 전부 초기화</button></div>
   <p class="small muted">API 키와 설정은 남아요.</p>
   <p class="small" id="dataMsg" style="margin-top:8px"></p>
-  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 10 · 12월 16일</span></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="updBtn">앱 업데이트 확인</button><span class="small muted">버전 11 · 12월 16일</span></div>
  </section>
 </div>
 </main>
@@ -617,7 +620,7 @@ const CHAT_SCHEMA={type:'object',additionalProperties:false,required:['heard_lan
  heard_language:{type:'string'},understood:{type:'string'},jp_share:{type:'integer'},has_correction:{type:'boolean'},
  correction:{type:'object',additionalProperties:false,required:['segs','meaning','note'],properties:{segs:SEG,meaning:{type:'string'},note:{type:'string'}}},
  praise:{type:'string'},tip:{type:'string'},reply:SEG,english:{type:'string'},suggestions:SUGG}};
-const SUM_SCHEMA={type:'object',additionalProperties:false,required:['win','focus','fluency','마일스톤','facts','phrases'],properties:{
+const SUM_SCHEMA={type:'object',additionalProperties:false,required:['win','focus','fluency','milestones','facts','phrases'],properties:{
  win:{type:'string'},focus:{type:'string'},fluency:{type:'integer'},milestones:{type:'array',items:{type:'string'}},facts:{type:'array',items:{type:'string'}},
  phrases:{type:'array',items:{type:'object',additionalProperties:false,required:['segs','en'],properties:{segs:SEG,en:{type:'string'}}}}}};
 const PRON_SCHEMA={type:'object',additionalProperties:false,required:['score','heard','verdict','issues','tip'],properties:{score:{type:'integer'},heard:{type:'string'},verdict:{type:'string'},
@@ -824,7 +827,7 @@ $('#end').onclick=async()=>{
  const box=el('div','sum');box.append(el('h3',null,'おつかれさま! 정리 중…'));inner.append(box);scrollEnd();
  const hist=S.items.map(it=>it.me?'LEARNER: '+it.text:'PARTNER: '+plain(it.ai.reply)).join('\n');
  let r=null;
- try{r=await askJSON(`A Japanese learner just finished a short casual voice conversation (their lines are speech transcripts and may mix English or Korean). Transcript:\n${hist}\n\nAbout them: ${profile.about}\nAlready known facts: ${profile.facts.join('; ')||'none'}\n\nReturn:\n- win: one warm, specific sentence in ${prefs.explain} on what they did well\n- focus: one specific, practical tip in ${prefs.explain} for next time\n- fluency: integer 1-10 for this talk (1 = mostly not Japanese, 5 = simple but flowing casual chat, 8 = natural with small slips, 10 = native-like)\n- milestones: ids they clearly showed in this talk, chosen only from: ${MILESTONES.map(m=>m[0]+' ('+m[1]+')').join(', ')}\n- facts: up to 4 NEW short facts (in ${prefs.explain}) the learner shared about themselves (likes, plans, life) worth remembering; [] if none\n- phrases: 3 useful natural Japanese phrases from or inspired by this talk, as segments (t, r = hiragana only for kanji chunks else "", m = simple romaji, k = Korean hangul pronunciation) with meaning (en) in ${prefs.explain}`,SUM_SCHEMA)}catch(e){console.warn(e)}
+ try{r=await askJSON(`A Japanese learner just finished a short casual voice conversation (their lines are speech transcripts and may mix English or Korean). Transcript:\n${hist}\n\nAbout them: ${profile.about}\nAlready known facts: ${profile.facts.join('; ')||'none'}\n\nReturn:\n- win: one warm, specific sentence in ${prefs.explain} on what they did well\n- focus: one specific, practical tip in ${prefs.explain} for next time\n- fluency: integer 1-10 for this talk (1 = mostly not Japanese, 5 = simple but flowing casual chat, 8 = natural with small slips, 10 = native-like)\n- milestones: ids they clearly showed in this talk, chosen only from: ${MILESTONES.map(m=>m[0]+' ('+m[1]+')').join(', ')}\n- facts: up to 3 NEW lasting facts about the learner (in Korean, each a very short phrase under 15 characters like "타란티노 영화 좋아함"), only things not already known and not one-day moods or events; [] if none\n- phrases: 3 useful natural Japanese phrases from or inspired by this talk, as segments (t, r = hiragana only for kanji chunks else "", m = simple romaji, k = Korean hangul pronunciation) with meaning (en) in ${prefs.explain}`,SUM_SCHEMA)}catch(e){console.warn(e)}
  box.textContent='';
  const mins=Math.max(1,Math.round((Date.now()-S.start)/60000));
  const rec2=sessionRecord();
@@ -835,7 +838,7 @@ $('#end').onclick=async()=>{
   const ms=(r.milestones||[]).filter(id=>MILESTONES.some(m=>m[0]===id));
   putSession({...rec2,fluency:fl,ms});
   const got=LS.get('jt-ms',{});const fresh=ms.filter(id=>!got[id]);for(const id of ms)if(!got[id])got[id]=todayKey();LS.set('jt-ms',got);
-  if(Array.isArray(r.facts)&&r.facts.length){profile.facts=[...profile.facts,...r.facts.filter(f=>f&&!profile.facts.includes(f))].slice(-40);saveProfile()}
+  if(Array.isArray(r.facts)&&r.facts.length){profile.facts=[...profile.facts,...r.facts.filter(f=>f&&!profile.facts.includes(f))].slice(-40);saveProfile();if(profile.facts.length>6)compactFacts()}
   if(fl)box.append(el('p',null,'오늘 유창성: '+fl+'/10'));
   if(fresh.length)box.append(el('h3',null,'새 마일스톤'+(fresh.length>1?'s':'')),el('p',null,fresh.map(id=>'✓ '+MILESTONES.find(m=>m[0]===id)[1]).join('  ')));
   if(r.win)box.append(el('h3',null,'잘한 점'),el('p',null,r.win));
@@ -1212,7 +1215,7 @@ async function checkWriting(b){
 /* ================= me tab ================= */
 $('#about').value=profile.about;$('#about').onchange=()=>{profile.about=$('#about').value.trim();saveProfile()};
 function renderFacts(){const b=$('#facts');b.textContent='';if(!profile.facts.length){b.append(el('p','small muted','아직 없어요.'));return}
- profile.facts.forEach((f,i)=>{const r=el('div','phrase');r.append(el('div',null,f));const x=el('button',null,'✕');x.setAttribute('aria-label','Forget');x.onclick=()=>{profile.facts.splice(i,1);saveProfile();renderFacts()};r.append(x);b.append(r)})}
+ b.className='factchips';profile.facts.forEach((f,i)=>{const r=el('span','fchip');r.append(el('span',null,f));const x=el('button',null,'✕');x.setAttribute('aria-label','Forget');x.onclick=()=>{profile.facts.splice(i,1);saveProfile();renderFacts()};r.append(x);b.append(r)})}
 $('#key').value=LS.get('jt-key','');$('#key').oninput=$('#key').onchange=()=>{LS.set('jt-key',$('#key').value.trim());client=null};
 $('#explain').value=prefs.explain;$('#explain').onchange=()=>{prefs.explain=$('#explain').value;savePrefs()};
 $('#voiceSel').onchange=()=>{prefs.voiceName=$('#voiceSel').value;savePrefs();loadVoices();say('こんばんは。今日はどうだった？')};
@@ -1235,6 +1238,13 @@ $('#imp').onchange=async e=>{
  e.target.value='';
 };
 
+/* keep remembered facts short & deduped */
+async function compactFacts(){
+ if(profile.facts.length<2||!LS.get('jt-key',''))return;
+ try{const r=await askJSON('These are notes a conversation partner remembers about a person. Rewrite them as a clean memory list in Korean: merge duplicates and near-duplicates, drop one-day moods or events (e.g. tired today, busy day), keep lasting facts (likes, job, plans, habits). Each item a very short phrase under 15 characters, e.g. "타란티노 영화 좋아함". At most 10 items, most useful first. Notes: '+JSON.stringify(profile.facts),{type:'object',additionalProperties:false,required:['facts'],properties:{facts:{type:'array',items:{type:'string'}}}},1000,HAIKU);
+  if(Array.isArray(r.facts)&&r.facts.length){profile.facts=r.facts.filter(Boolean).slice(0,10);saveProfile();if(cur==='me')renderFacts()}}catch(e){console.warn(e)}
+}
+if(!prefs.facts2&&profile.facts.length>3&&LS.get('jt-key','')){prefs.facts2=1;savePrefs();setTimeout(compactFacts,1500)}
 /* facts in Korean: translate older English ones once */
 (async()=>{
  const en=profile.facts.filter(f=>!/[가-힣]/.test(f));if(!en.length||!LS.get('jt-key',''))return;
